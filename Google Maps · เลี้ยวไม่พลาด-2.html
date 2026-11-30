@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Google Maps · เลี้ยวไม่พลาด</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a shipped maps app at night that you can actually drive through
+   IDEA: the phone in a dashboard cradle — dark planning screens, then live 3D guidance
+   PICTURE: the live phone, full height, centred
+   COLOUR and TYPE: Google Maps dark greys with teal accents; navy, neon green and alert red while driving; DM Sans + Noto Sans Thai
+   LAYOUT: modest title, phone, small controls row; phone scales to any viewport */
+:root{color-scheme:light dark;--bg:light-dark(#E6E9EF,#1A1C20);--ink:light-dark(#141A26,#E8ECF4);--sub:light-dark(#5A6475,#5F6368);--chip:light-dark(#fff,#161B26);--line:light-dark(#D3D9E3,#273041)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Google Sans','Roboto','Noto Sans Thai',sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+.wrap{display:flex;flex-direction:column;align-items:center;padding:14px 12px 22px;gap:10px}
+.ttl{font-size:clamp(20px,3vw,26px);font-weight:700;margin:0;text-align:center}
+.lead{margin:-6px 0 0;color:var(--sub);font-size:16.5px;text-align:center}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tbtn{height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);background:var(--chip);cursor:pointer;font-weight:600;font-size:16.5px}
+.fbox{position:relative}
+.frame{position:absolute;left:0;top:0;width:412px;height:892px;transform-origin:top left;border-radius:40px;overflow:hidden;background:#fff;box-shadow:0 14px 44px rgba(0,0,0,.3),0 0 0 9px #111}
+.scr{position:absolute;inset:0;display:none;overflow:hidden;background:#FFFFFF;color:#1F1F1F}
+.scr.on{display:block;animation:fadein .2s ease}
+@keyframes fadein{from{opacity:.5}to{opacity:1}}
+.gestG{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:108px;height:4px;border-radius:2px;background:#1F1F1F;z-index:90;pointer-events:none}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #0B57D0;outline-offset:2px}
+.ic{display:inline-block;vertical-align:middle;flex:none}
+.map2d{position:absolute;inset:0;background:#EEF0F2}
+.sbl{position:absolute;left:0;right:0;top:0;height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:16.5px;font-weight:700;z-index:9;color:#1F1F1F}
+.sbl .r{display:flex;gap:3px;align-items:flex-end}.sbl .r i{display:block;width:3px;background:#1F1F1F;border-radius:1px}
+.sbl .bat{width:22px;height:11px;border:1.5px solid #1F1F1F;border-radius:3px;margin-left:5px;background:linear-gradient(90deg,#1F1F1F 70%,transparent 70%)}
+.sbar{position:absolute;left:12px;right:12px;top:42px;height:56px;border-radius:28px;background:#FFFFFF;box-shadow:0 2px 8px rgba(60,64,67,.3);display:flex;align-items:center;gap:12px;padding:0 8px 0 18px;z-index:8;border:0;text-align:left;cursor:pointer}
+.sbar .ph{flex:1;color:#5F6368;font-size:18.5px}
+.ava{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#7B61FF,#4FB3BF);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.chips{position:absolute;left:0;right:0;top:108px;display:flex;gap:8px;padding:0 12px;overflow-x:auto;z-index:8;scrollbar-width:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 15px;border-radius:19px;background:#FFFFFF;box-shadow:0 1px 4px rgba(60,64,67,.35);font-size:17px;font-weight:600;border:0;cursor:pointer;color:#1F1F1F}
+.fab{position:absolute;width:54px;height:54px;border-radius:50%;background:#FFFFFF;box-shadow:0 2px 6px rgba(60,64,67,.35);display:flex;align-items:center;justify-content:center;border:0;cursor:pointer;z-index:8}
+.fab.sq{border-radius:18px}
+.fab.go{background:#0B57D0;width:64px;height:64px;border-radius:20px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:28px 28px 0 0;box-shadow:0 -2px 12px rgba(60,64,67,.25);z-index:9}
+.handle{width:34px;height:4px;border-radius:2px;background:#5F6368;margin:10px auto 8px}
+.bnav{position:absolute;left:0;right:0;bottom:0;height:88px;background:#F3F6F9;display:flex;justify-content:space-around;padding-top:8px;z-index:10;border-top:1px solid #F1F3F4}
+.bnav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:16px;font-weight:600;color:#444746;cursor:pointer;width:100px}
+.bnav .pillic{width:68px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center}
+.bnav .on{color:#1F1F1F}.bnav .on .pillic{background:#D3E3FD}
+.newp{display:inline-flex;align-items:center;background:#D6F5DC;color:#17603A;font-weight:700;border-radius:10px;padding:1px 9px;font-size:14.5px;margin-left:6px;vertical-align:middle}
+.btn{display:inline-flex;white-space:nowrap;flex:none;align-items:center;justify-content:center;gap:6px;height:46px;padding:0 20px;border-radius:23px;font-size:16.5px;font-weight:700;border:0;cursor:pointer}
+.btn.f{background:#0B57D0;color:#FFFFFF}.btn.t{background:#D3E3FD;color:#041E49}.btn.o{background:transparent;color:#0B57D0;box-shadow:inset 0 0 0 1px #747775}.btn.g{background:#F1F3F4;color:#1F1F1F}
+.bk{width:44px;height:44px;border-radius:50%;border:0;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.spill{flex:1;height:56px;border-radius:28px;background:#FFFFFF;display:flex;align-items:center;padding:0 6px 0 4px;gap:4px}
+.sinp{flex:1;height:52px;border:0;background:transparent;font-size:18.5px;outline:none;color:#1F1F1F}
+.sinp::placeholder{color:#5F6368}
+.short{display:flex;gap:10px;padding:14px 16px 16px;overflow-x:auto;scrollbar-width:none}
+.sc{display:flex;align-items:center;gap:10px;background:none;border:0;cursor:pointer;text-align:left;flex:none}
+.sc i{width:46px;height:46px;border-radius:50%;background:#E8F0FE;display:flex;align-items:center;justify-content:center}
+.sc b{display:block;font-size:17.5px;font-weight:600}.sc span{font-size:16px;color:#5F6368}
+.band{height:10px;background:#F1F3F4}
+.lhead{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 6px;font-size:17.5px;font-weight:600}
+.li{display:flex;align-items:center;gap:18px;padding:12px 20px 0;cursor:pointer;border:0;background:none;width:100%;text-align:left}
+.li .lb{flex:1;padding-bottom:12px;border-bottom:1px solid #F1F3F4}
+.li .t1{display:block;font-size:18.5px}.li .t2{display:block;font-size:16.5px;color:#5F6368;margin-top:1px}
+.lic{width:44px;height:44px;border-radius:50%;background:#F1F3F4;display:flex;align-items:center;justify-content:center;flex:none;margin-bottom:12px}
+.mark{color:#0B57D0;font-weight:700}
+.closed{color:#C5221F}.open{color:#188038}
+.link{display:block;margin:16px auto;background:none;border:0;color:#0B57D0;font-size:17.5px;font-weight:600;cursor:pointer}
+.scrl{position:absolute;left:0;right:0;bottom:0;overflow-y:auto}
+.mode{display:flex;align-items:center;gap:6px;height:36px;padding:0 11px;border-radius:18px;font-size:16.5px;color:#444746;border:0;background:none;cursor:pointer;white-space:nowrap}
+.mode.on{background:#D3E3FD;color:#041E49;font-weight:700}
+.rcard{border-radius:22px;padding:12px 16px;margin:8px 12px 0;cursor:pointer;border:2px solid transparent;background:#F1F3F4;text-align:left;width:calc(100% - 24px);color:#1F1F1F}
+.rcard.on{background:#E8F0FE;border-color:#0B57D0}
+.tag{display:inline-flex;align-items:center;gap:4px;border-radius:10px;padding:2px 9px;font-size:14.5px;font-weight:700;background:#D3E3FD;color:#041E49;margin:7px 6px 0 0}
+.feat{border-radius:22px;background:linear-gradient(135deg,#ECE4FF,#DDE8FF);padding:14px 16px;border:1px solid #D9D2F3}
+.row{display:flex;align-items:center;gap:14px;padding:10px 18px;min-height:58px}
+.row .t1{font-size:16.5px;font-weight:600}.row .t2{font-size:15px;color:#5F6368}
+.sw{position:relative;width:52px;height:32px;flex:none;border-radius:16px;background:#F1F3F4;box-shadow:inset 0 0 0 2px #747775;border:0;cursor:pointer}
+.sw::after{content:"";position:absolute;left:7px;top:8px;width:16px;height:16px;border-radius:50%;background:#747775;transition:all .15s}
+.sw[aria-checked=true]{background:#0B57D0;box-shadow:none}.sw[aria-checked=true]::after{left:24px;top:4px;width:24px;height:24px;background:#fff}
+.seg{display:flex;border-radius:20px;box-shadow:inset 0 0 0 1px #747775;overflow:hidden;margin:2px 18px 8px}
+.seg button{flex:1;height:40px;border:0;background:none;font-size:16.5px;font-weight:600;cursor:pointer;border-left:1px solid #747775;color:#1F1F1F}
+.seg button:first-child{border-left:0}.seg button.on{background:#D3E3FD;color:#041E49}
+.sec{font-size:16.5px;font-weight:700;color:#0B57D0;padding:16px 18px 4px}
+.grp{background:#F3F1FD;border-radius:22px;margin:4px 12px 0;border:1px solid #E2DCF7}
+input[type=range]{width:100%;accent-color:#0B57D0;height:28px}
+.tinp{width:100%;height:50px;border-radius:14px;border:1px solid #5F6368;background:#FFFFFF;padding:0 14px;font-size:17.5px;color:#1F1F1F}
+.toast{position:absolute;left:50%;bottom:118px;transform:translateX(-50%) translateY(20px);background:#303134;color:#F2F2F2;border-radius:12px;padding:12px 18px;font-size:16.5px;font-weight:600;opacity:0;transition:all .25s;z-index:95;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.ovl{position:absolute;inset:0;z-index:80;display:none}
+.ovl.on{display:block}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+.osheet{position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;color:#1F1F1F;border-radius:28px 28px 0 0;padding-bottom:30px;animation:up .22s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.5}}
+.dlg{position:absolute;left:26px;right:26px;top:50%;transform:translateY(-50%);background:#FFFFFF;color:#1F1F1F;border-radius:28px;padding:24px}
+.mi{display:flex;align-items:center;gap:16px;width:100%;padding:14px 22px;border:0;background:none;font-size:17.5px;font-weight:600;cursor:pointer;text-align:left;color:#1F1F1F}
+.mi:hover{background:#F1F3F4}
+.rg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:6px 18px}
+.rt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:18px;border:0;background:#F1F3F4;cursor:pointer;font-size:15.5px;font-weight:600;color:#1F1F1F}
+.rt i{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.rt.on{background:#E8F0FE;box-shadow:inset 0 0 0 2px #0B57D0}
+textarea{width:100%;border:1px solid #5F6368;border-radius:14px;padding:10px 12px;font-size:16.5px;resize:none;background:#FFFFFF;color:#1F1F1F}
+.stars{display:flex;gap:6px;justify-content:center;margin:6px 0}
+.stars button{border:0;background:none;cursor:pointer;padding:2px}
+.ftag{height:36px;padding:0 13px;border-radius:18px;border:1px solid #5F6368;background:transparent;font-size:15.5px;font-weight:600;cursor:pointer;color:#1F1F1F}
+.ftag.on{background:#D3E3FD;border-color:#D3E3FD;color:#041E49}
+/* promo popup */
+.promo{position:absolute;inset:0;z-index:85;display:none;align-items:center;justify-content:center}
+.promo.on{display:flex}
+.promo .scrim{background:rgba(32,33,36,.55);backdrop-filter:blur(2px)}
+.pcard{position:relative;width:352px;border-radius:30px;background:#FFFFFF;border:1px solid #E0E3EA;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 0 1px rgba(61,255,149,.15);overflow:hidden;animation:pop .35s cubic-bezier(.2,1.3,.4,1)}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.pill2{display:inline-flex;align-items:center;gap:6px;border-radius:12px;padding:3px 10px;font-size:14.5px;font-weight:700}
+.prow{display:flex;align-items:center;gap:12px;padding:7px 0}
+.prow i{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.prow b{display:block;font-size:17px}.prow span{font-size:15px;color:#5F6368}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.12}}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.scr.on,.osheet,.pcard{animation:none}}
+/* ---------- nav HUD (scoped) ---------- */
+#cv{position:absolute;inset:0;width:412px;height:892px;display:block}
+.nv .phone{border-radius:0!important;box-shadow:none!important;position:absolute!important;inset:0}
+.nv .phone{width:412px;height:892px;position:relative;overflow:hidden;border-radius:34px;background:#1F2733;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.25),0 0 0 7px #0d0d0d}
+.nv .scene{position:absolute;inset:0}
+.nv .sb{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:16.5px;font-weight:700}
+.nv .sbr{display:flex;align-items:flex-end;gap:2px}
+.nv .sbr i{width:3px;background:#fff;border-radius:1px;display:block}
+.nv .b1{height:4px}
+.nv .b2{height:6px}
+.nv .b3{height:8px}
+.nv .b4{height:10px}
+.nv .bat{width:22px;height:11px;border:1.5px solid #fff;border-radius:3px;margin-left:6px;background:linear-gradient(90deg,#fff 70%,transparent 70%)}
+.nv .hdr{position:absolute;left:0;right:0;top:0;z-index:5;background:linear-gradient(180deg,#0B1322 0%,rgba(11,19,34,.96) 75%,rgba(11,19,34,0));padding-bottom:16px}
+.nv .hrow{display:flex;align-items:center;gap:14px;padding:2px 20px 0}
+.nv .dist{font-size:36px;font-weight:700;line-height:1.05}
+.nv .rd{font-size:20px;font-weight:600;opacity:.95}
+.nv .lm{display:flex;align-items:center;gap:6px;font-size:16.5px;color:#FFB25C;font-weight:700;margin-top:2px}
+.nv .lanes{margin:10px 16px 0;display:flex;justify-content:center;gap:4px;background:linear-gradient(180deg,#17325E,#122A50);border-radius:16px;padding:6px 8px;box-shadow:inset 0 0 0 1px rgba(120,170,255,.25)}
+.nv .ln{width:58px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:11px;position:relative}
+.nv .ln.on{background:rgba(52,211,153,.28);box-shadow:inset 0 0 0 1.5px rgba(61,255,149,.6)}
+.nv .cur{position:absolute;bottom:-3px;left:50%;width:26px;height:5px;margin-left:-13px;border-radius:3px;background:#3DFF95;box-shadow:0 0 10px #3DFF95,0 0 4px #3DFF95}
+.nv .spd{position:absolute;left:12px;z-index:6;width:76px;height:76px;border-radius:50%;background:#0F1A2E;box-shadow:inset 0 0 0 5px #2F7BFF,0 3px 10px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.nv .spd b{font-size:28px;line-height:1}
+.nv .spd span{font-size:12.5px;opacity:.8}
+.nv .prog{position:absolute;right:10px;top:250px;bottom:120px;width:8px;border-radius:4px;background:#2BD96B;z-index:6}
+.nv .prog i{display:block;width:100%;border-radius:4px;background:rgba(255,255,255,.18)}
+.nv .prog span{position:absolute;left:-7px;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 5px #2F7BFF}
+.nv .bot{position:absolute;left:0;right:0;bottom:0;height:92px;background:#121926;border-radius:24px 24px 0 0;display:flex;align-items:center;justify-content:space-between;padding:0 26px 14px;z-index:8;box-shadow:0 -2px 12px rgba(0,0,0,.4)}
+.nv .bt{text-align:center}
+.nv .bt b{display:block;font-size:24px;color:#3DFF95}
+.nv .bt span{font-size:16px;color:#AAB3C2}
+.nv .pill{position:absolute;z-index:6;display:flex;align-items:center;gap:8px;background:rgba(15,26,46,.88);border:1px solid rgba(61,255,149,.5);border-radius:18px;padding:7px 14px;font-size:16px;font-weight:700}
+.nv .pill.red{border-color:rgba(255,77,94,.7)}
+.nv .dot{width:10px;height:10px;border-radius:50%;background:#3DFF95;box-shadow:0 0 8px #3DFF95}
+.nv .dot.r{background:#FF4D5E;box-shadow:0 0 8px #FF4D5E}
+.nv .leg{position:absolute;z-index:6;display:flex;gap:6px;font-size:14.5px}
+.nv .leg span{display:flex;align-items:center;gap:6px;background:rgba(15,26,46,.85);border-radius:12px;padding:4px 10px}
+.nv .leg i{width:16px;height:8px;border-radius:3px;display:block}
+.nv .card{position:absolute;z-index:7;background:rgba(18,25,38,.96);border-radius:22px;padding:14px;box-shadow:0 4px 18px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.08)}
+.nv .crow{display:flex;align-items:center;gap:12px}
+.nv .cic{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.nv .ct{font-size:17.5px;font-weight:700}
+.nv .cs{font-size:15px;color:#AAB3C2;margin-top:1px}
+.nv .big{font-size:34px;font-family:'Google Sans','Roboto'}
+.nv .tip{margin-top:10px;background:rgba(61,255,149,.12);border:1px solid rgba(61,255,149,.35);border-radius:14px;padding:8px 12px;font-size:15.5px;color:#BFFFD9}
+.nv .rsign{position:absolute;left:14px;right:14px;top:150px;z-index:6;border-radius:18px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.nv .rs-top{background:#1D9E88;display:flex;align-items:center;padding:10px 14px;gap:2px}
+.nv .rs-body{background:#1B4FA3;padding:12px}
+.nv .rs-small{background:#1F5BC0;border:2px solid #fff;border-radius:6px;width:62%;margin:0 auto 8px;text-align:center;padding:4px;font-size:16.5px;font-weight:700}
+.nv .rs-main{border:2.5px solid #fff;border-radius:8px;padding:10px 12px;display:flex;align-items:center;gap:12px;background:#1F5BC0}
+.nv .hwy{width:46px;height:46px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;border-radius:6px}
+.nv .rs-tag{position:absolute;right:10px;top:10px;background:rgba(0,0,0,.35);font-size:13.5px;padding:3px 9px;border-radius:10px}
+.nv .dbar{position:absolute;left:100px;right:40px;bottom:112px;z-index:6;display:flex;align-items:center;gap:10px;font-weight:700;background:rgba(15,26,46,.88);border-radius:14px;padding:8px 14px}
+.nv .dbar div{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.18)}
+.nv .dbar i{display:block;height:8px;border-radius:4px;background:#36E07C}
+.nv .b3d{position:absolute;left:12px;top:232px;z-index:6;width:56px;height:56px;border-radius:50%;background:#0F1A2E;border:2px solid #2F7BFF;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:#7FB0FF}
+.nv .turnbig{position:absolute;left:16px;right:16px;bottom:110px;z-index:7;display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#E5273A,#B5121F);border-radius:24px;padding:14px 18px;box-shadow:0 6px 24px rgba(229,39,58,.55)}
+.nv .tb-ic{width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
+.nv .redframe{position:absolute;inset:0;border-radius:34px;z-index:9;pointer-events:none;box-shadow:inset 0 0 0 7px #FF2E45,inset 0 0 38px 14px rgba(255,46,69,.75),inset 0 0 90px 20px rgba(255,46,69,.3)}
+.nv .gest{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:108px;height:4px;border-radius:2px;background:#E5E9F0;z-index:10}
+.nv{font-family:'Google Sans','Roboto','Noto Sans Thai',sans-serif;background:#E8EAED}
+.nv .hdr{background:#0F7B3A;box-shadow:0 2px 8px rgba(0,0,0,.25);padding-bottom:12px}
+.nv .lanes{background:#0B5F2C;box-shadow:none}
+.nv .ln.on{background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 2px #fff}
+.nv .cur{background:#fff;box-shadow:0 0 6px #fff}
+.nv .lm{color:#FFE08A}
+.nv .spd{background:#fff;color:#1F1F1F;box-shadow:inset 0 0 0 5px #1A73E8,0 2px 8px rgba(0,0,0,.25)}
+.nv .spd span{opacity:1;color:#5F6368}
+.nv .bot{background:#fff;box-shadow:0 -2px 10px rgba(0,0,0,.15)}
+.nv .bt b{color:#188038}.nv .bt span{color:#444746}
+.nv .pill{background:#fff;color:#1F1F1F;border:1px solid #C4E7CF;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.nv .pill.red{border-color:#F4B4B4}
+.nv .dot{background:#188038;box-shadow:none}
+.nv .leg span{background:#fff;color:#1F1F1F;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.nv .card{background:#fff;color:#1F1F1F;border:0;box-shadow:0 4px 16px rgba(0,0,0,.22)}
+.nv .cs{color:#5F6368}
+.nv .tip{background:#E6F4EA;border-color:#B7DFC2;color:#0D652D}
+.nv .simtag{background:rgba(255,255,255,.9);color:#5F6368}
+.nv .b3d{background:#fff;color:#1A73E8}
+
+.nv .rsign{top:214px}
+.nv .hide{display:none!important}
+.nv .redframe.blink{animation:blink .7s steps(2,jump-none) infinite}
+.nv .simtag{position:absolute;right:14px;bottom:100px;z-index:8;font-size:13.5px;font-weight:700;color:#5F6368;background:rgba(15,26,46,.8);border-radius:10px;padding:3px 9px}
+.nv .arrbig{position:absolute;left:16px;right:16px;bottom:110px;z-index:7;display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#1E9E55,#137A40);border-radius:24px;padding:16px 18px;box-shadow:0 6px 24px rgba(30,158,85,.5)}
+</style></head><body>
+<div class="wrap">
+<p class="ttl">Google Maps · โหมดเลี้ยวไม่พลาด</p>
+<p class="lead">Interactive prototype · ค้นหาปลายทาง → ดูเส้นทาง → นำทาง 3D → ถึงจุดหมาย</p>
+<div class="fbox" id="fbox"><div class="frame" id="frame">
+
+<!-- HOME -->
+<section class="scr" id="home">
+ <div class="map2d" id="m-home"></div>
+ <div class="sbl"><span>19:40</span><span class="r"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i><span class="bat"></span></span></div>
+ <button class="sbar" data-go="search" aria-label="ค้นหา"><span data-ic="pin" data-c="#C5221F" data-s="26"></span><span class="ph">ค้นหาที่นี่</span><span data-ic="mic" data-c="#1F1F1F"></span><span class="ava">พ</span></button>
+ <div class="chips"><button class="chip" id="chipTurn" style="color:#3DFF95"><span data-ic="turnr" data-s="18" data-c="#3DFF95"></span>โหมดเลี้ยวไม่พลาด</button><button class="chip" data-q="ร้านอาหาร"><span data-ic="restaurant" data-s="18"></span>ร้านอาหาร</button><button class="chip" data-q="ปั๊ม"><span data-ic="fuel" data-s="18"></span>ปั๊มน้ำมัน</button><button class="chip" data-q="กาแฟ"><span data-ic="coffee" data-s="18"></span>กาแฟ</button></div>
+ <button class="fab" style="right:14px;top:166px;width:48px;height:48px" data-toast="เปลี่ยนชั้นแผนที่" aria-label="ชั้นแผนที่"><span data-ic="layers" data-c="#1F1F1F"></span></button>
+ <button class="fab sq" style="right:14px;bottom:296px" data-toast="กลับมาที่ตำแหน่งของคุณ" aria-label="ตำแหน่งของคุณ"><span data-ic="gps" data-c="#1A73E8"></span></button>
+ <button class="fab go" style="right:14px;bottom:218px" data-pick="cl" data-go="dir" aria-label="เส้นทาง"><span data-ic="dirs" data-c="#FFFFFF" data-s="30"></span></button>
+ <div class="sheet" style="bottom:88px;padding:0 20px 16px"><div class="handle"></div>
+  <div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:24px;font-weight:600">บางซื่อ</b><span style="background:#F1F3F4;border-radius:12px;padding:5px 10px;font-size:15.5px;line-height:1.3"><b>29°</b><br><span style="color:#188038">●</span> 46 AQI</span></div>
+ </div>
+ <div class="bnav"><button class="on"><span class="pillic"><span data-ic="pin" data-c="#0B57D0"></span></span>สำรวจ</button><button data-toast="รายการที่บันทึกไว้"><span class="pillic"><span data-ic="bookmark" data-c="#444746"></span></span>คุณ</button><button data-toast="เพิ่มรีวิวหรือรูปภาพ"><span class="pillic"><span data-ic="add" data-c="#444746"></span></span>มีส่วนร่วม</button></div>
+ <!-- promo popup -->
+ <div class="promo" id="promo"><div class="scrim" id="promoX"></div>
+  <div class="pcard" role="dialog" aria-labelledby="ptitle">
+   <svg width="352" height="150" viewBox="0 0 352 150" aria-hidden="true"><defs><linearGradient id="psky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B1220"/><stop offset="1" stop-color="#25406A"/></linearGradient><filter id="pglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+    <rect width="352" height="62" fill="url(#psky)"/><rect y="60" width="352" height="90" fill="#1F2733"/>
+    <rect x="18" y="22" width="30" height="40" fill="#2E3849"/><rect x="52" y="10" width="26" height="52" fill="#36415A"/><rect x="276" y="18" width="34" height="44" fill="#2E3849"/><rect x="312" y="6" width="24" height="56" fill="#36415A"/>
+    <polygon points="150,60 202,60 330,150 22,150" fill="#3B4353"/>
+    <polygon points="186,60 202,60 330,150 250,150" fill="#2BFF88" opacity=".35" filter="url(#pglow)"/>
+    <polygon points="187,60 200,60 316,150 254,150" fill="#3DFF95" opacity=".9"/>
+    <path d="M176 60 L176 150 M163 60 L120 150" stroke="#C9D1DC" stroke-width="2" stroke-dasharray="10 9"/>
+    <path d="M196 60 C200 40 226 34 262 34" stroke="#36E07C" stroke-width="7" fill="none"/><polygon points="262,26 276,34 262,42" fill="#36E07C"/>
+    <g transform="translate(232 118)"><rect x="-17" y="-11" width="34" height="22" rx="5" fill="#fff"/><rect x="-11" y="-14" width="22" height="9" rx="3" fill="#F4F6FA"/><rect x="-13" y="-1" width="8" height="3" rx="1" fill="#FF3B4A"/><rect x="5" y="-1" width="8" height="3" rx="1" fill="#FF3B4A"/></g>
+    <g transform="translate(64 84)"><rect width="78" height="30" rx="15" fill="#1A1F29" stroke="#FF3B4A" stroke-width="1.5"/><circle cx="15" cy="15" r="10" fill="#E5273A"/><text x="34" y="21" font-size="16" font-weight="700" fill="#FF4D5E" font-family="Google Sans,Roboto">28</text></g>
+    <rect x="0" y="0" width="352" height="150" fill="none" stroke="#FF2E45" stroke-width="5" opacity=".85" style="animation:blink 1.2s steps(2,jump-none) infinite"/>
+   </svg>
+   <div style="padding:16px 22px 20px">
+    <span class="pill2" style="background:#D6F5DC;color:#17603A">ใหม่! สำหรับผู้ทดลองใช้</span>
+    <div id="ptitle" style="font-size:24px;font-weight:700;margin-top:8px;line-height:1.2">โหมดเลี้ยวไม่พลาด</div>
+    <div style="font-size:16.5px;color:#5F6368;margin-top:4px">เราแก้ปัญหา “เลี้ยวผิด เลี้ยวเลย เปลี่ยนเลนไม่ทัน” ให้คุณเลี้ยวถูกจุด ถูกเลน ทุกครั้ง</div>
+    <div style="margin-top:10px">
+     <div class="prow"><i style="background:rgba(61,255,149,.18)"><span data-ic="lane" data-c="#3DFF95" data-s="20"></span></i><div><b>เลนนีออนบอกเลนที่ต้องอยู่</b><span>เห็นทันทีว่าอยู่ถูกเลนหรือยัง</span></div></div>
+     <div class="prow"><i style="background:rgba(229,39,58,.2)"><span data-ic="time" data-c="#FF6B7A" data-s="20"></span></i><div><b>นับถอยหลังไฟเลี้ยวแบบเรียลไทม์</b><span>รู้จังหวะ ไม่เลี้ยวผิดจังหวะ</span></div></div>
+     <div class="prow"><i style="background:rgba(124,211,223,.18)"><span data-ic="nav" data-c="#0B57D0" data-s="20"></span></i><div><b>ภาพ 3D และป้ายจราจรจริงก่อนเลี้ยว</b><span>เทียบกับถนนจริงได้ในแวบเดียว</span></div></div>
+     <div class="prow"><i style="background:rgba(242,140,40,.2)"><span data-ic="store" data-c="#FFB25C" data-s="20"></span></i><div><b>กรอบแดงกะพริบ + จุดสังเกต</b><span>“เจอ 7-Eleven แล้วเลี้ยวขวา”</span></div></div>
+    </div>
+    <div style="font-size:15px;color:#5F6368;background:#F1F3F4;border-radius:12px;padding:8px 12px;margin-top:8px">ลองค้นหา <b style="color:#1F1F1F">“เซ็นทรัล ลาดพร้าว”</b> แล้วกด <b style="color:#1F1F1F">เริ่ม</b> รถจะขับและเลี้ยวให้ดูเอง</div>
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn g" style="flex:1" id="promoLater">ไว้ทีหลัง</button><button class="btn f" style="flex:1.6" id="promoGo">ทดลองนำทางเลย</button></div>
+   </div>
+  </div></div>
+</section>
+
+<!-- SEARCH -->
+<section class="scr" id="search">
+ <div class="sbl"><span>19:40</span><span class="r"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i><span class="bat"></span></span></div>
+ <div style="position:absolute;top:42px;left:0;right:0;padding:0 12px;z-index:3"><div class="spill"><button class="bk" data-back aria-label="ย้อนกลับ"><span data-ic="back" data-c="#1F1F1F"></span></button><input class="sinp" id="q" placeholder="ค้นหาที่นี่" autocomplete="off" aria-label="ค้นหาสถานที่"><button class="bk" id="qclr" aria-label="ล้างหรือพูด"><span data-ic="mic" data-c="#1F1F1F" id="qclri"></span></button></div></div>
+ <div class="scrl" style="top:106px" id="qwrap">
+  <div class="short" id="short"><button class="sc" data-toast="บ้าน: 299 ซ.พหลโยธิน 7"><i><span data-ic="home" data-c="#041E49"></span></i><div><b>บ้าน</b><span>299 ซ.พหลโยธิน 7</span></div></button><button class="sc" data-toast="ยังไม่ได้ตั้งค่าที่ทำงาน"><i><span data-ic="work" data-c="#041E49"></span></i><div><b>ที่ทำงาน</b><span>ตั้งค่าตำแหน่ง</span></div></button><button class="sc" data-toast="เพิ่มสถานที่ที่บันทึก"><i><span data-ic="add" data-c="#041E49"></span></i><div><b>เพิ่ม</b></div></button></div>
+  <div class="band" id="sband"></div>
+  <div id="qlist"></div>
+ </div>
+</section>
+
+<!-- PLACE -->
+<section class="scr" id="place">
+ <div class="map2d" id="m-place"></div>
+ <div class="sbl"><span>19:41</span><span class="r"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i><span class="bat"></span></span></div>
+ <div style="position:absolute;top:42px;left:12px;right:12px;z-index:8"><div class="spill" style="box-shadow:0 2px 8px rgba(60,64,67,.3)"><button class="bk" data-back aria-label="ย้อนกลับ"><span data-ic="back" data-c="#1F1F1F"></span></button><span class="pname" style="flex:1;font-size:18.5px"></span><button class="bk" data-home aria-label="ปิด"><span data-ic="close" data-c="#1F1F1F"></span></button></div></div>
+ <div class="sheet" style="padding:0 0 28px"><div class="handle"></div>
+  <div style="padding:0 20px"><div style="font-size:25px;font-weight:600" class="pname"></div>
+   <div style="font-size:16.5px;color:#5F6368" id="pcat"></div>
+   <div style="font-size:16.5px;margin-top:3px"><span class="open">เปิดอยู่</span> · ปิด 22:00 น. · <span data-ic="car" data-s="16" data-c="#5F6368"></span> <span class="peta"></span></div></div>
+  <div style="display:flex;gap:8px;padding:14px 16px 4px;overflow-x:auto;scrollbar-width:none">
+   <button class="btn f" data-go="dir"><span data-ic="dirs" data-c="#FFFFFF" data-s="20"></span>เส้นทาง</button>
+   <button class="btn t" id="pstart"><span data-ic="nav" data-c="#041E49" data-s="18"></span>เริ่ม</button>
+   <button class="btn g" data-toast="บันทึกในรายการแล้ว"><span data-ic="bookmark" data-s="18"></span>บันทึก</button>
+   <button class="btn g" data-toast="คัดลอกลิงก์แล้ว"><span data-ic="share" data-s="18"></span>แชร์</button></div>
+  <div class="feat" style="margin:12px 16px 0;display:flex;gap:12px;align-items:center"><span style="width:44px;height:44px;border-radius:50%;background:rgba(61,255,149,.15);display:flex;align-items:center;justify-content:center;flex:none"><span data-ic="turnr" data-c="#3DFF95"></span></span>
+   <div><div style="font-size:16.5px;font-weight:700">ก่อนไป: มีจุดเลี้ยว 3 จุด<span class="newp">ใหม่!</span></div><div style="font-size:15.5px;color:#5F6368">จุดเลี้ยวยาก 2 จุด · โหมดเลี้ยวไม่พลาดจะช่วยบอกเลน ภาพ 3D และจุดสังเกตให้ล่วงหน้า</div></div></div>
+ </div>
+</section>
+
+<!-- DIRECTIONS -->
+<section class="scr" id="dir">
+ <div class="map2d" id="m-dir"></div>
+ <div style="position:absolute;left:0;right:0;top:0;background:#FFFFFF;z-index:9;padding:34px 0 10px;box-shadow:0 2px 8px rgba(60,64,67,.3)">
+  <div class="sbl"><span>19:41</span><span class="r"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i><span class="bat"></span></span></div>
+  <div style="display:flex;gap:4px;padding:6px 8px 0 4px">
+   <button class="bk" data-back aria-label="ย้อนกลับ"><span data-ic="back" data-c="#1F1F1F"></span></button>
+   <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+    <div style="display:flex;align-items:center;gap:12px"><span style="width:14px;height:14px;border-radius:50%;background:#1A73E8;border:2.5px solid #FFFFFF;box-shadow:0 0 0 1px #5F6368;margin:0 2px;flex:none"></span><input class="tinp" style="height:44px;border-radius:10px" value="ตำแหน่งของคุณ" aria-label="จุดเริ่มต้น"></div>
+    <div style="display:flex;align-items:center;gap:12px"><span data-ic="pin" data-c="#C5221F" data-s="18"></span><button class="tinp pname" style="height:44px;border-radius:10px;text-align:left;cursor:pointer" data-go="search"></button></div></div>
+   <div style="display:flex;flex-direction:column;justify-content:space-around"><button class="bk" data-toast="สลับจุดเริ่มต้นและปลายทาง" aria-label="สลับ"><span data-ic="swap" data-c="#1F1F1F"></span></button></div></div>
+  <div style="display:flex;gap:2px;padding:8px 10px 0" id="modes"><button class="mode on" data-mode="car"><span data-ic="car" data-s="20"></span><span class="peta"></span></button><button class="mode" data-mode="moto"><span data-ic="moto" data-s="20"></span>12 นาที</button><button class="mode" data-mode="bus"><span data-ic="bus" data-s="20"></span>38 นาที</button><button class="mode" data-mode="walk"><span data-ic="walk" data-s="20"></span>1 ชม.</button></div>
+ </div>
+ <div class="sheet" style="padding-bottom:24px"><div class="handle"></div>
+  <div style="padding:0 20px 4px;display:flex;align-items:center;justify-content:space-between"><b style="font-size:17.5px">เส้นทาง</b><button class="btn g" style="height:36px;font-size:15.5px;padding:0 12px" data-go="opts"><span data-ic="tune" data-s="16"></span>ตัวเลือกการนำทาง</button></div>
+  <button class="rcard on" data-route="0"><div style="display:flex;align-items:baseline;gap:6px"><b style="font-size:21px;color:#188038" class="peta"></b><span style="color:#5F6368">(6.2 กม.)</span></div><div style="font-size:16px;color:#444746">เร็วที่สุด · ผ่าน ถ.ลาดพร้าว · เลี้ยว 3 จุด</div><span class="tag"><span data-ic="turnr" data-s="14" data-c="#041E49"></span>จุดเลี้ยวยาก 2 จุด</span><span class="tag">ภาพ 3D ทุกจุดเลี้ยว</span></button>
+  <button class="rcard" data-route="1"><div style="display:flex;align-items:baseline;gap:6px"><b style="font-size:21px;color:#188038">17 นาที</b><span style="color:#5F6368">(6.9 กม.)</span></div><div style="font-size:16px;color:#444746">ผ่านทางพิเศษ · เลี้ยว 2 จุด · ค่าผ่านทาง ฿50</div><span class="tag">จุดเลี้ยวยาก 0 จุด</span><span class="tag">ป้ายจราจรจริง</span></button>
+  <div style="display:flex;gap:10px;padding:14px 16px 0"><button class="btn f" style="flex:1" id="dstart"><span data-ic="nav" data-c="#FFFFFF" data-s="18"></span>เริ่ม</button><button class="btn o" data-toast="ตรึงเส้นทางไว้ที่หน้าแรก">ตรึง</button></div>
+ </div>
+</section>
+
+<!-- OPTIONS -->
+<section class="scr" id="opts">
+ <div class="sbl"><span>19:41</span><span class="r"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i><span class="bat"></span></span></div>
+ <div style="position:absolute;top:34px;left:0;right:0;display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;height:60px;background:#FFFFFF;z-index:3">
+  <button class="bk" data-back aria-label="ย้อนกลับ"><span data-ic="back" data-c="#1F1F1F"></span></button><b style="font-size:19px;flex:1;font-weight:600">ตัวเลือกการนำทาง</b><button class="btn f" style="height:40px;font-size:16.5px" id="osave">บันทึก</button></div>
+ <div class="scrl" style="top:94px;padding-bottom:40px">
+  <div class="sec">โหมดเลี้ยวไม่พลาด<span class="newp">ใหม่!</span></div>
+  <div class="grp">
+   <div class="row"><span data-ic="lane" data-c="#3DFF95"></span><div style="flex:1"><div class="t1">เลนสีเขียวและเลนนีออน</div><div class="t2">บอกเลนที่ไปได้ และเลนที่รถอยู่ตอนนี้</div></div><button class="sw" role="switch" data-k="lane" aria-label="เลนนีออน"></button></div>
+   <div class="row"><span data-ic="time" data-c="#FF6B7A"></span><div style="flex:1"><div class="t1">นับถอยหลังไฟจราจร</div><div class="t2">แบบเรียลไทม์ที่ทางแยก</div></div><button class="sw" role="switch" data-k="light" aria-label="นับไฟ"></button></div>
+   <div class="row"><span data-ic="camera" data-c="#FFB25C"></span><div style="flex:1"><div class="t1">เตือนกล้องและงานก่อสร้าง</div><div class="t2">พาเปลี่ยนเลนเมื่อเลนถูกปิด</div></div><button class="sw" role="switch" data-k="cam" aria-label="เตือนกล้อง"></button></div>
+   <div class="row"><span data-ic="info" data-c="#1A73E8"></span><div style="flex:1"><div class="t1">แสดงป้ายจราจรจริง</div></div><button class="sw" role="switch" data-k="sign" aria-label="ป้ายจริง"></button></div>
+   <div class="row"><span data-ic="nav" data-c="#0B57D0"></span><div style="flex:1"><div class="t1">ภาพ 3D อัตโนมัติก่อนเลี้ยว</div><div class="t2">เริ่มแสดงเมื่อเหลือระยะ</div></div><button class="sw" role="switch" data-k="d3" aria-label="ภาพ 3D"></button></div>
+   <div class="seg" id="segd"><button data-v="60">60 ม.</button><button data-v="100">100 ม.</button><button data-v="150">150 ม.</button></div>
+   <div class="row"><span data-ic="warn" data-c="#FF6B7A"></span><div style="flex:1"><div class="t1">กรอบจอกะพริบสีแดง</div><div class="t2">เมื่อใกล้ถึงจุดเลี้ยว</div></div><button class="sw" role="switch" data-k="red" aria-label="กรอบแดง"></button></div>
+   <div class="row"><span data-ic="store" data-c="#FFB25C"></span><div style="flex:1"><div class="t1">บอกจุดสังเกตก่อนเลี้ยว</div><div class="t2">เช่น “เจอ 7-Eleven แล้วเลี้ยวขวา”</div></div><button class="sw" role="switch" data-k="lm" aria-label="จุดสังเกต"></button></div>
+  </div>
+  <div class="sec">เสียงนำทาง</div>
+  <div class="seg" id="segv"><button data-v="off">ปิด</button><button data-v="alert">เฉพาะเตือน</button><button data-v="on">เปิด</button></div>
+  <div style="padding:4px 18px 0;display:flex;align-items:center;gap:12px"><span data-ic="vol" data-c="#444746"></span><input type="range" min="0" max="100" id="vol" aria-label="ระดับเสียง"><b id="volv" style="width:44px;text-align:right;font-size:16.5px"></b></div>
+  <div class="sec">ยานพาหนะ</div>
+  <div class="seg" id="segc"><button data-v="car">รถยนต์</button><button data-v="moto">มอเตอร์ไซค์</button></div>
+  <div class="sec">ชื่อเรียกตอนแจ้งเตือน</div>
+  <div style="padding:2px 18px"><input class="tinp" id="nick" placeholder="เช่น คุณพิม" aria-label="ชื่อเรียก" maxlength="20"></div>
+ </div>
+</section>
+
+<!-- NAV (live 3D) -->
+<section class="scr nv" id="nav"><div class="phone">
+ <canvas id="cv" width="412" height="892"></canvas>
+ <div class="hdr"><div class="sb"><span>19:42</span><span class="sbr"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><span class="bat"></span></span></div>
+  <div class="hrow"><span id="hic"></span><div><div class="dist" id="hdist"></div><div class="rd" id="hroad"></div><div class="lm" id="hsub"></div></div></div>
+  <div class="lanes" id="hl"></div></div>
+ <div class="spd" id="spd" style="top:232px"><b id="spdv">0</b><span>กม./ชม.</span></div>
+ <div class="prog"><i id="pgi" style="height:100%"></i><span id="pgs" style="top:100%"></span></div>
+ <div class="pill" id="pA" style="left:12px;top:316px"><i class="dot"></i><span id="pAt">คุณอยู่เลน 4 · ถูกเลนแล้ว</span></div>
+ <div class="leg" id="lgA" style="left:12px;top:356px"><span><i style="background:rgba(52,211,153,.55)"></i>เลนที่ไปได้</span><span><i style="background:#3DFF95;box-shadow:0 0 8px #3DFF95"></i>เส้นทางของคุณ</span></div>
+ <div class="pill" id="p3" style="left:12px;top:316px"><i class="dot"></i>มุมมอง 3D อัตโนมัติ ใกล้จุดเลี้ยว</div>
+ <div class="pill" id="pC" style="left:12px;top:316px"><i class="dot"></i>ชิดขวาสุด เพื่อเลี้ยวเข้าซอย</div>
+ <div class="rsign" id="rsg"><div class="rs-top"><span id="rsi"></span><div style="margin-left:8px"><div style="font-size:16.5px;opacity:.9" id="rsd">200 ม.</div><div style="font-size:18.5px;font-weight:700">ชิดซ้าย เลี้ยวซ้ายเข้า ถ.วิภาวดีรังสิต</div></div></div>
+  <div class="rs-body"><div class="rs-small"><div>ห้าแยกลาดพร้าว</div><div style="font-size:14.5px">Ha Yaek Lat Phrao</div></div>
+  <div class="rs-main"><svg width="38" height="38" viewBox="0 0 24 24"><g transform="translate(24 0) scale(-1 1)"><path fill="#fff" d="M9 5v2h6.59L4 18.59 5.41 20 17 8.41V15h2V5z"/></g></svg><div style="flex:1"><div style="font-size:24px;font-weight:700;line-height:1.1">ถ.วิภาวดีรังสิต</div><div style="font-size:16.5px">Vibhavadi Rangsit Rd.</div><div style="font-size:16.5px">(ดินแดง - ดอนเมือง)</div></div></div></div>
+  <div class="rs-tag">ป้ายจราจรจริง</div></div>
+ <div class="card" id="cL" style="left:12px;right:12px;bottom:104px"><div class="crow"><span class="cic" id="cLi" style="background:#E5273A"></span><div style="flex:1"><div class="ct" id="cLt"></div><div class="cs">นับถอยหลังแบบเรียลไทม์จากสัญญาณไฟจริง</div></div><b class="big" id="cLn" style="color:#FF4D5E"></b></div><div class="tip" id="cLtip">คุณอยู่เลนขวาสุดแล้ว ถูกต้อง · รอไฟลูกศรเขียว</div></div>
+ <div class="card" id="cC" style="left:12px;right:12px;bottom:104px"><div class="crow"><span class="cic" style="background:#FF8A1F" id="cCi"></span><div style="flex:1"><div class="ct">ก่อสร้างปิดเลนขวาสุด</div><div class="cs" id="cCs">เปลี่ยนไปเลน 3 ตามเส้นสีเขียว</div></div></div></div>
+ <div class="card" id="cK" style="left:12px;right:12px;bottom:104px"><div class="crow"><span class="cic" style="background:#E5273A" id="cKi"></span><div style="flex:1"><div class="ct">กล้องจับฝ่าไฟแดง ที่จุดเลี้ยวนี้</div><div class="cs">ชะลอก่อนถึงเส้นหยุด แล้วเลี้ยวซ้ายจากเลนซ้ายสุด</div></div></div></div>
+ <div class="turnbig" id="tb"><div class="tb-ic" id="tbi"></div><div><div style="font-size:16.5px;opacity:.95" id="tbd">อีก 50 ม.</div><div style="font-size:26px;font-weight:700;line-height:1.15" id="tbt">เจอ 7-Eleven<br>แล้วเลี้ยวขวา</div></div></div>
+ <div class="arrbig" id="ab"><div class="tb-ic" id="abi"></div><div><div style="font-size:16.5px;opacity:.95">ปลายทางอยู่ทางขวา</div><div style="font-size:24px;font-weight:700;line-height:1.15" id="abt"></div></div></div>
+ <div class="redframe" id="rf"></div>
+ <div class="simtag">จำลองการขับ</div>
+ <div class="bot" id="nbot"><span id="bx"></span><div class="bt"><b id="beta">14 นาที</b><span id="bdist">6.2 กม. · ถึง 19:56 น.</span></div><span id="balt"></span></div>
+</div></section>
+
+<!-- ARRIVE -->
+<section class="scr" id="arrive">
+ <div class="map2d" id="m-arrive"></div>
+ <div class="sbl"><span>19:56</span><span class="r"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i><span class="bat"></span></span></div>
+ <div class="sheet" style="padding:0 0 26px;max-height:660px;overflow-y:auto"><div class="handle"></div>
+  <div id="arrA" style="padding:0 20px">
+   <div style="display:flex;align-items:center;gap:12px"><span style="width:50px;height:50px;border-radius:50%;background:#1E9E55;display:flex;align-items:center;justify-content:center"><span data-ic="check" data-c="#fff" data-s="28"></span></span><div><div style="font-size:22px;font-weight:700">ถึงแล้ว<span id="arrnick"></span></div><div style="font-size:16.5px;color:#5F6368" class="pname"></div></div></div>
+   <div style="font-size:16.5px;color:#444746;margin-top:8px">19:56 น. · ใช้เวลา <span class="peta"></span> · 6.2 กม.</div>
+   <div class="feat" style="margin-top:12px"><div style="font-size:17.5px;font-weight:700">เลี้ยวถูกทุกจุด 3/3<span class="newp">ใหม่!</span></div><div style="font-size:15.5px;color:#5F6368;margin-top:2px">เลนนีออนพาเปลี่ยนเลน 3 ครั้ง · นับไฟเลี้ยว 1 ครั้ง · ภาพ 3D 1 ครั้ง · จุดสังเกต 1 ครั้ง</div></div>
+   <div style="font-size:17.5px;font-weight:700;margin-top:16px;text-align:center">การนำทางช่วยให้เลี้ยวถูกไหม?</div>
+   <div class="stars" id="stars"></div>
+   <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center" id="ftags"><button class="ftag">เลนชัดเจน</button><button class="ftag">ภาพ 3D ช่วยได้</button><button class="ftag">นับไฟแดงแม่น</button><button class="ftag">จุดสังเกตดี</button><button class="ftag">เตือนทันเวลา</button></div>
+   <textarea id="fb" rows="2" placeholder="บอกเพิ่มเติม (ไม่บังคับ)" style="margin-top:10px" aria-label="ความคิดเห็น"></textarea>
+   <div style="display:flex;gap:10px;margin-top:10px"><button class="btn g" style="flex:1" data-home>ข้าม</button><button class="btn f" style="flex:2" id="fbsend">ส่งความคิดเห็น</button></div>
+  </div>
+  <div id="arrB" style="display:none;padding:10px 20px;text-align:center">
+   <span style="display:inline-flex;width:66px;height:66px;border-radius:50%;background:#D6F5DC;align-items:center;justify-content:center"><span data-ic="check" data-c="#17603A" data-s="34"></span></span>
+   <div style="font-size:20px;font-weight:700;margin-top:10px">ขอบคุณสำหรับความคิดเห็น</div>
+   <div style="font-size:16.5px;color:#5F6368;margin:4px 0 16px" id="fbsum"></div>
+   <button class="btn f" style="width:100%" data-home>กลับหน้าแรก</button>
+  </div>
+ </div>
+</section>
+
+<!-- overlays -->
+<div class="ovl" id="o-menu"><div class="scrim" data-close></div><div class="osheet"><div class="handle"></div>
+ <div style="padding:2px 22px 8px"><b style="font-size:18px">ระหว่างนำทาง</b><div style="font-size:15.5px;color:#5F6368" id="mnext"></div></div>
+ <button class="mi" id="mskip"><span data-ic="turnr" data-c="#444746"></span>ข้ามไปจุดเลี้ยวถัดไป</button>
+ <button class="mi" id="mmute"><span id="mmic"></span><span id="mmt">ปิดเสียงนำทาง</span></button>
+ <button class="mi" id="mrep"><span data-ic="report" data-c="#444746"></span>รายงานเหตุการณ์บนถนน</button>
+ <button class="mi" id="mopt"><span data-ic="tune" data-c="#444746"></span>ตัวเลือกการนำทาง</button>
+ <button class="mi" id="mback"><span data-ic="back" data-c="#444746"></span>กลับไปหน้าเส้นทาง</button>
+ <button class="mi" id="mend" style="color:#C5221F"><span data-ic="close" data-c="#C5221F"></span>สิ้นสุดการนำทาง</button>
+</div></div>
+<div class="ovl" id="o-rep"><div class="scrim" data-close></div><div class="osheet"><div class="handle"></div>
+ <div style="padding:2px 22px 8px;display:flex;align-items:center"><b style="font-size:18px;flex:1">รายงานเหตุการณ์</b><button class="bk" data-close aria-label="ปิด"><span data-ic="close" data-c="#1F1F1F"></span></button></div>
+ <div class="rg" id="rg"></div>
+ <div style="padding:8px 18px 0"><textarea id="rnote" rows="2" placeholder="รายละเอียด เช่น ปิดเลนขวาสุด (ไม่บังคับ)" aria-label="รายละเอียด"></textarea></div>
+ <div style="padding:10px 18px 0;display:flex;gap:10px"><button class="btn g" style="flex:1" data-close>ยกเลิก</button><button class="btn f" style="flex:2" id="rsend">ส่งรายงาน</button></div>
+</div></div>
+<div class="ovl" id="o-end"><div class="scrim" data-close></div><div class="dlg"><div style="font-size:20px;font-weight:700">สิ้นสุดการนำทาง?</div><div style="font-size:16.5px;color:#5F6368;margin:6px 0 18px">ยังเหลืออีก <span id="eleft"></span> ก่อนถึงปลายทาง</div>
+ <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn g" data-close>นำทางต่อ</button><button class="btn f" style="background:#C5221F;color:#FFFFFF" id="eend">สิ้นสุด</button></div></div></div>
+
+<div class="toast" id="toast"></div>
+<div class="gestG"></div>
+</div></div>
+<div class="tools"><button class="tbtn" id="restart">เริ่มใหม่</button><button class="tbtn" id="spdBtn">ความเร็วจำลอง 1x</button><button class="tbtn" id="promoBtn">เปิดป๊อปอัปแนะนำ</button></div>
+</div>
+<script>
+{
+const P={
+back:"M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
+more:"M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
+swap:"M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3L5 6.99h3V14h2V6.99h3L9 3z",
+car:"M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z",
+moto:"M19 10.5c-.4 0-.8.06-1.17.17L16.3 6H13v2h2l.75 2.1-3.12 3.4H10.9A4 4 0 1 0 9 16.9V15.5h3.5l3.1-3.4.55 1.53A4 4 0 1 0 19 10.5zM5 17a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm14 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z",
+bus:"M4 16c0 .88.39 1.67 1 2.22V20c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h8v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10zm3.5 1c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-6H6V6h12v5z",
+walk:"M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7",
+shield:"M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z",
+shieldo:"M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 2.18l7 3.12v4.7c0 4.52-2.98 8.69-7 9.93-4.02-1.24-7-5.41-7-9.93V6.3l7-3.12z",
+warn:"M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z",
+tune:"M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z",
+bulb:"M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z",
+bulboff:"M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C10.3 2 8.75 2.6 7.55 3.6l9.6 9.6c.54-.92.85-2 .85-3.2 0-3.86-3.14-7-7-7zM3.3 4.7l3.04 3.04C6.12 8.13 6 8.55 6 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.2 0 .38-.06.54-.15l2.76 2.76 1.4-1.41L4.71 3.29 3.3 4.7z",
+block:"M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9C4.63 15.55 4 13.85 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1C19.37 8.45 20 10.15 20 12c0 4.42-3.58 8-8 8z",
+people:"M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z",
+close:"M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+check:"M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
+nav:"M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z",
+pin:"M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z",
+drop:"M12 2c-5.33 4.55-8 8.48-8 11.8 0 4.98 3.8 8.2 8 8.2s8-3.22 8-8.2c0-3.32-2.67-7.25-8-11.8z",
+cone:"M10.2 3h3.6l1.1 4H9.1l1.1-4zM8.6 9h6.8l1.1 4H7.5l1.1-4zM6.9 15h10.2l1.1 4H21v2H3v-2h2.8l1.1-4z",
+moon:"M12.3 2a10 10 0 1 0 9.7 12.4A8 8 0 0 1 12.3 2z",
+turnr:"M7 21V12c0-1.66 1.34-3 3-3h6.17l-2.59-2.59L15 5l5 5-5 5-1.41-1.41L16.17 11H10c-.55 0-1 .45-1 1v9H7z",
+up:"M13 21V7.83l4.59 4.58L19 11l-7-7-7 7 1.41 1.41L11 7.83V21h2z",
+vol:"M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z",
+report:"M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 12h-2v-2h2v2zm0-4h-2V6h2v4z",
+alt:"M9.78 11.16l-1.42 1.42a7.282 7.282 0 0 1-1.79-2.94l1.94-.49c.32.89.77 1.5 1.27 2.01zM11 6L7 2 3 6h3.02c.02.81.08 1.54.19 2.17l1.94-.49C8.08 7.2 8.03 6.63 8.02 6H11zm10 0l-4-4-4 4h2.99c-.1 3.68-1.28 4.75-2.54 5.88-.5.44-1.01.92-1.45 1.55-.34-.49-.73-.88-1.13-1.24L9.46 13.6c.93.85 1.54 1.54 1.54 3.4v5h2v-5c0-2.02.71-2.66 1.79-3.63 1.38-1.24 3.08-2.78 3.2-7.37H21z",
+camera:"M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9z",
+crash:"M18.92 2.01C18.72 1.42 18.16 1 17.5 1h-11c-.66 0-1.21.42-1.42 1.01L3 8v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1V8l-2.08-5.99zM6.5 12c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm11 0c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 7l1.5-4.5h11L19 7H5zM7 20h2v4H7zm4 0h2v4h-2zm4 0h2v4h-2z",
+pothole:"M3 17h18v2H3zM12 6c-4.42 0-8 2.24-8 5s3.58 5 8 5 8-2.24 8-5-3.58-5-8-5zm0 7.5c-2.5 0-4.5-1.12-4.5-2.5S9.5 8.5 12 8.5s4.5 1.12 4.5 2.5-2 2.5-4.5 2.5z",
+dark:"M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7zM9 21a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1H9v1z",
+info:"M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z",
+time:"M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z",
+ruler:"M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 10H3V8h2v4h2V8h2v4h2V8h2v4h2V8h2v4h2V8h2v8z",
+toll:"M15 4c-4.42 0-8 3.58-8 8s3.58 8 8 8 8-3.58 8-8-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6zM3 12a5.99 5.99 0 0 1 4-5.65V4.26C3.55 5.15 1 8.27 1 12s2.55 6.85 6 7.74v-2.09A5.99 5.99 0 0 1 3 12z",
+hwy:"M4 2h2l2 20H6L4 2zm14 0h2l-2 20h-2l2-20zM11 4h2v3h-2zm0 6h2v4h-2zm0 7h2v5h-2z",
+signal:"M2 22h20V2z",wifi:"M12 21l11-13.5C22.55 7.15 18.1 3.5 12 3.5S1.45 7.15 1 7.5L12 21z",
+bat:"M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z",
+};
+const ic=(n,s=24,c='currentColor')=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24"><path fill="${c}" d="${P[n]}"/></svg>`;
+const SB=(dark)=>`<div class="sb" style="color:${dark?'#fff':'#1f1f1f'}"><span>17:42</span><span class="r">${ic('signal',15,dark?'#fff':'#1f1f1f')}${ic('wifi',16,dark?'#fff':'#1f1f1f')}${ic('bat',16,dark?'#fff':'#1f1f1f')}</span></div>`;
+const GEST='<div class="gest"></div>';
+
+// ---------- procedural Google-Maps-like base map ----------
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const V=[-900,-420,-150,170,370,620,880,1300], H=[-900,-380,200,420,780,1150,1600,2100];
+const X0=-1600,X1=2100,Y0=-1600,Y1=2700;
+const hwyY=x=>1160-(x+600)*0.84375;
+const sois=[];
+seed=7;
+H.forEach(y=>{for(let x=X0;x<X1;x+=30+rnd()*22){const L=40+rnd()*90;const d=rnd()<.5?-1:1;sois.push([x,y,x,y+d*L]);}});
+V.forEach(x=>{for(let y=Y0;y<Y1;y+=30+rnd()*22){const L=40+rnd()*80;const d=rnd()<.5?-1:1;sois.push([x,y,x+d*L,y]);}});
+const routeSois=[[170,640,240,640],[240,640,240,330],[240,330,370,330]];
+const secV=[],secH=[];
+for(let i=0;i<V.length-1;i++)secV.push((V[i]+V[i+1])/2);
+for(let i=0;i<H.length-1;i++)secH.push((H[i]+H[i+1])/2);
+
+function fit(w0,h0,wx0,wy0,wx1,wy1,px0,py0,px1,py1){
+  const k=Math.max((wx1-wx0)/(px1-px0),(wy1-wy0)/(py1-py0));
+  const cx=(wx0+wx1)/2,cy=(wy0+wy1)/2,pcx=(px0+px1)/2,pcy=(py0+py1)/2;
+  return {x:cx-pcx*k,y:cy-pcy*k,k,w:w0*k,h:h0*k,W:w0,H:h0};
+}
+const pl=(pts)=>pts.map(p=>p.join(',')).join(' ');
+function baseMap(vb,opt={}){
+  const k=vb.k;let s=`<svg width="${vb.W}" height="${vb.H}" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" xmlns="http://www.w3.org/2000/svg">`;
+  s+=`<defs><filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="${1*k}" stdDeviation="${1.5*k}" flood-opacity=".35"/></filter></defs>`;
+  s+=`<rect x="${X0}" y="${Y0}" width="${X1-X0}" height="${Y1-Y0}" fill="#EEF0F2"/>`;
+  // urban blocks (slightly darker)
+  seed=99;
+  for(let i=0;i<V.length-1;i++)for(let j=0;j<H.length-1;j++){ if(rnd()<.35){const x=V[i]+12,y=H[j]+12;s+=`<rect x="${x}" y="${y}" width="${V[i+1]-V[i]-24}" height="${H[j+1]-H[j]-24}" fill="#E8EAED"/>`;}}
+  // parks
+  s+=`<rect x="395" y="445" width="200" height="300" rx="${6*k}" fill="#C6EBCB"/>`;
+  s+=`<rect x="-380" y="225" width="200" height="170" rx="${6*k}" fill="#C6EBCB"/>`;
+  s+=`<rect x="650" y="-350" width="200" height="250" rx="${6*k}" fill="#C6EBCB"/>`;
+  // water
+  s+=`<path d="M-1600 1000 C-900 900,-400 1050,0 960 S 500 1080,900 980 S 1700 1050,2100 990" fill="none" stroke="#AADAFF" stroke-width="${16*k}"/>`;
+  // sois
+  s+=`<g stroke="#FFFFFF" stroke-width="${2.4*k}" stroke-linecap="round">`+sois.map(a=>`<line x1="${a[0]}" y1="${a[1]}" x2="${a[2]}" y2="${a[3]}"/>`).join('')+routeSois.map(a=>`<line x1="${a[0]}" y1="${a[1]}" x2="${a[2]}" y2="${a[3]}"/>`).join('')+`</g>`;
+  // secondary
+  s+=`<g stroke="#FFFFFF" stroke-width="${4*k}">`+secV.map(x=>`<line x1="${x}" y1="${Y0}" x2="${x}" y2="${Y1}"/>`).join('')+secH.map(y=>`<line x1="${X0}" y1="${y}" x2="${X1}" y2="${y}"/>`).join('')+`</g>`;
+  // arterials (outline + fill)
+  const art=V.map(x=>`<line x1="${x}" y1="${Y0}" x2="${x}" y2="${Y1}"/>`).join('')+H.map(y=>`<line x1="${X0}" y1="${y}" x2="${X1}" y2="${y}"/>`).join('');
+  s+=`<g stroke="#D5D8DC" stroke-width="${8.5*k}">${art}</g><g stroke="#FFFFFF" stroke-width="${6.5*k}">${art}</g>`;
+  // expressway
+  s+=`<line x1="-1600" y1="${hwyY(-1600)}" x2="2100" y2="${hwyY(2100)}" stroke="#E9B44C" stroke-width="${10*k}"/><line x1="-1600" y1="${hwyY(-1600)}" x2="2100" y2="${hwyY(2100)}" stroke="#FDE293" stroke-width="${8*k}"/>`;
+  // labels
+  const lab=(x,y,t,rot=0,sz=11,col='#5F6368')=>`<text x="${x}" y="${y}" transform="rotate(${rot} ${x} ${y})" font-size="${sz*k}" fill="${col}" stroke="#fff" stroke-width="${3*k}" paint-order="stroke" font-family="Google Sans,Roboto,Noto Sans Thai" font-weight="600" text-anchor="middle">${t}</text>`;
+  s+=lab(170-6*k,(opt.lv1||560),'ถ.พหลโยธิน',-90);
+  s+=lab(370+4*k,(opt.lv2||620),'ถ.วิภาวดีรังสิต',-90);
+  s+=lab((opt.lh1||80),420+4*k,'ถ.ลาดพร้าว');
+  s+=lab((opt.lh2||60),200+4*k,'ถ.งามวงศ์วาน');
+  s+=lab((opt.lh3||-20),780+4*k,'ถ.ประดิพัทธ์');
+  s+=lab(500,595,'สวนจตุจักร',0,11,'#137333');
+  s+=lab(-100,980+4*k,'คลองบางซื่อ',0,10.5,'#1967D2');
+  const hx=(opt.hx||560);s+=lab(hx,hwyY(hx)+4*k,'ทางพิเศษ',-40.2,10.5,'#7A5A00');
+  if(opt.soiLabel)s+=lab(240-5*k,500,'ซ.พหลโยธิน 32',-90,10);
+  return s;
+}
+const routeLine=(pts,k,fill='#1A73E8',out='#1557B0',w=6)=>`<polyline points="${pl(pts)}" fill="none" stroke="${out}" stroke-width="${(w+2.5)*k}" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${pl(pts)}" fill="none" stroke="${fill}" stroke-width="${w*k}" stroke-linejoin="round" stroke-linecap="round"/>`;
+const ALT=['#A8C7FA','#7DA7EE'];
+const startDot=(x,y,k)=>`<circle cx="${x}" cy="${y}" r="${16*k}" fill="#1A73E8" opacity=".18"/><circle cx="${x}" cy="${y}" r="${8*k}" fill="#1A73E8" stroke="#fff" stroke-width="${2.5*k}" filter="url(#sh)"/>`;
+const destPin=(x,y,k)=>`<g transform="translate(${x-14*k} ${y-36*k}) scale(${k*1.2})" filter="url(#sh)"><path d="M12 0C6.5 0 2 4.5 2 10c0 7.5 10 20 10 20s10-12.5 10-20C22 4.5 17.5 0 12 0z" fill="#EA4335" stroke="#B31412" stroke-width=".8"/><circle cx="12" cy="10" r="3.6" fill="#B31412"/></g>`;
+const mkIcon=(x,y,k,name,bg,r=14)=>`<g filter="url(#sh)"><circle cx="${x}" cy="${y}" r="${r*k}" fill="${bg}" stroke="#fff" stroke-width="${2*k}"/></g><g transform="translate(${x-9*k} ${y-9*k}) scale(${0.75*k})"><path fill="#fff" d="${P[name]}"/></g>`;
+const letter=(x,y,k,L,bg)=>`<g filter="url(#sh)"><circle cx="${x}" cy="${y}" r="${12*k}" fill="${bg}" stroke="#fff" stroke-width="${2*k}"/></g><text x="${x}" y="${y+4.5*k}" text-anchor="middle" font-size="${13*k}" font-weight="700" fill="#fff" font-family="DM Sans">${L}</text>`;
+const toPx=(vb,x,y)=>[(x-vb.x)/vb.k,(y-vb.y)/vb.k];
+
+const RA=[[170,780],[170,420],[370,420],[370,200]];
+const RB=[[170,780],[170,640],[240,640],[240,330],[370,330],[370,200]];
+const RC=[[170,780],[170,hwyY(170)],[370,hwyY(370)],[370,200]];
+
+const XP={
+search:"M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+mic:"M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z",
+home:"M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z",
+work:"M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z",
+bookmark:"M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z",
+share:"M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z",
+layers:"M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z",
+gps:"M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z",
+star:"M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z",
+add:"M13 7h-2v4H7v2h4v4h2v-4h4v-2h-4V7zm-1-5C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z",
+dirs:"M21.71 11.29l-9-9a.996.996 0 0 0-1.41 0l-9 9a.996.996 0 0 0 0 1.41l9 9c.39.39 1.02.39 1.41 0l9-9a.996.996 0 0 0 0-1.41zM14 14.5V12h-4v3H8v-4c0-.55.45-1 1-1h5V7.5l3.5 3.5-3.5 3.5z",
+voloff:"M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.796 8.796 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z",
+restaurant:"M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z",
+coffee:"M20 3H4v10c0 2.21 1.79 4 4 4h6c2.21 0 4-1.79 4-4v-3h2c1.11 0 2-.89 2-2V5c0-1.11-.89-2-2-2zm0 5h-2V5h2v3zM4 19h16v2H4z",
+fuel:"M19.77 7.23l.01-.01-3.72-3.72L15 4.56l2.11 2.11c-.94.36-1.61 1.26-1.61 2.33 0 1.38 1.12 2.5 2.5 2.5.36 0 .69-.08 1-.21v7.21c0 .55-.45 1-1 1s-1-.45-1-1V14c0-1.1-.9-2-2-2h-1V5c0-1.1-.9-2-2-2H6c-1.1 0-2 .9-2 2v16h10v-7.5h1.5v5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V9c0-.69-.28-1.32-.73-1.77zM12 10H6V5h6v5z",
+store:"M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z",
+hist:"M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z",
+crash:"M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z",
+lane:"M4 2h2v20H4zm14 0h2v20h-2zM11 2h2v4h-2zm0 7h2v4h-2zm0 7h2v6h-2z",
+worker:"M12 2l10 18H2L12 2zm0 5.5a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zM10.6 11l-1.8 5h1.6l1-2.6.9 1.2V17h1.4v-3l-1-1.6.5-1.2.9 1H16v-1.2h-1.3L13.4 10z",
+up:"M13 21V7.83l4.59 4.58L19 11l-7-7-7 7 1.41 1.41L11 7.83V21h2z",
+light:"M17 10h3c0-1.86-1.28-3.41-3-3.86V5c0-.55-.45-1-1-1H8c-.55 0-1 .45-1 1v1.14C5.28 6.59 4 8.14 4 10h3v1H4c0 1.86 1.28 3.41 3 3.86V15H4c0 1.86 1.28 3.41 3 3.86V20c0 .55.45 1 1 1h8c.55 0 1-.45 1-1v-1.14c1.72-.45 3-2 3-3.86h-3v-.14c1.72-.45 3-2 3-3.86h-3v-1zm-5 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm0-5a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm0-5a2 2 0 0 1-2-2c0-1.11.89-2 2-2a2 2 0 0 1 0 4z",
+flag:"M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z"
+};
+const I=Object.assign({},P,XP);
+const icon=(n,s=24,c='currentColor',flip)=>I[n]?`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${flip?'<g transform="translate(24 0) scale(-1 1)">':'<g>'}<path fill="${c}" d="${I[n]}"/></g></svg>`:'';
+const paint=root=>root.querySelectorAll('[data-ic]').forEach(e=>{e.innerHTML=icon(e.dataset.ic,+(e.dataset.s||24),e.dataset.c||'currentColor');e.style.display='inline-flex';});
+paint(document);
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const frame=$('#frame'),fbox=$('#fbox');
+const PL=[
+ {id:'cl',name:'เซ็นทรัล ลาดพร้าว',kw:'central ladprao centralplaza',addr:'ถ.พหลโยธิน จตุจักร',cat:'ห้างสรรพสินค้า',eta:'14 นาที',dist:'6.2 กม.',st:'open',hr:'ปิด 22:00'},
+ {id:'ku',name:'มหาวิทยาลัยเกษตรศาสตร์',kw:'kasetsart university',addr:'ถ.งามวงศ์วาน จตุจักร',cat:'มหาวิทยาลัย',eta:'12 นาที',dist:'4.9 กม.',st:'closed',hr:'เปิด 08:00 จ.'},
+ {id:'cw',name:'เซ็นทรัลเวิลด์',kw:'centralworld',addr:'ถ.ราชดำริ ปทุมวัน',cat:'ห้างสรรพสินค้า',eta:'26 นาที',dist:'11.8 กม.',st:'open',hr:'ปิด 22:00'},
+ {id:'jj',name:'ตลาดนัดจตุจักร',kw:'chatuchak market',addr:'ถ.กำแพงเพชร 2 จตุจักร',cat:'ตลาด',eta:'13 นาที',dist:'5.1 กม.',st:'closed',hr:'เปิด 09:00 ส.'},
+ {id:'ba',name:'สถานีกลางกรุงเทพอภิวัฒน์',kw:'bang sue grand station',addr:'ถ.กำแพงเพชร 2 จตุจักร',cat:'สถานีรถไฟ',eta:'18 นาที',dist:'7.5 กม.',st:'open',hr:'เปิด 24 ชั่วโมง'},
+ {id:'se',name:'7-Eleven ซ.วิภาวดี 18',kw:'7-eleven seven',addr:'ซ.วิภาวดี 18 จตุจักร',cat:'ร้านสะดวกซื้อ',eta:'9 นาที',dist:'3.8 กม.',st:'open',hr:'เปิด 24 ชั่วโมง'},
+ {id:'ca',name:'ร้านกาแฟริมคลองบางซื่อ',kw:'coffee cafe กาแฟ',addr:'ถ.ประดิพัทธ์ พญาไท',cat:'ร้านกาแฟ',eta:'7 นาที',dist:'2.6 กม.',st:'closed',hr:'เปิด 07:00 อา.'},
+ {id:'pt',name:'ปั๊ม ปตท. พหลโยธิน',kw:'ptt gas station ปั๊ม น้ำมัน',addr:'ถ.พหลโยธิน สามเสนใน',cat:'ปั๊มน้ำมัน',eta:'5 นาที',dist:'1.9 กม.',st:'open',hr:'เปิด 24 ชั่วโมง'},
+ {id:'rs',name:'ร้านอาหารครัวลาดพร้าว',kw:'restaurant ร้านอาหาร food',addr:'ถ.ลาดพร้าว จตุจักร',cat:'ร้านอาหาร',eta:'15 นาที',dist:'6.5 กม.',st:'open',hr:'ปิด 23:00'}
+];
+const RECENT=['cl','ku','ba','jj'];
+let place=PL[0];
+const S={lane:true,light:true,cam:true,sign:true,d3:true,d3d:100,red:true,lm:true,voice:'on',vol:70,veh:'car',nick:''};
+let stack=['home'],cur='home',muted=false,stars=0,simMul=1;
+
+/* ---------- 2D maps ---------- */
+function mapSvg(id,vb,extra,opt){return (baseMap(vb,opt)+extra+'</svg>').replace(/id="sh"/g,'id="sh-'+id+'"').replace(/url\(#sh\)/g,'url(#sh-'+id+')');}
+function drawMaps(){
+ let vb=fit(412,892,40,320,420,880,0,170,412,620);
+ $('#m-home').innerHTML=mapSvg('home',vb,`<circle cx="170" cy="780" r="${40*vb.k}" fill="#669DF6" opacity=".12"/>`+startDot(170,780,vb.k),{lv1:560,lv2:620,lh1:80,lh2:60});
+ vb=fit(412,892,250,120,490,420,0,110,412,470);
+ $('#m-place').innerHTML=mapSvg('place',vb,destPin(370,200,vb.k),{lv1:560,lv2:330,lh1:290,lh2:300});
+ routeHighlight(0);
+ vb=fit(412,892,250,100,490,320,0,60,412,250);
+ $('#m-arrive').innerHTML=mapSvg('arr',vb,destPin(370,200,vb.k)+startDot(366,214,vb.k),{lv1:560,lv2:330,lh1:290,lh2:300});
+}
+function routeHighlight(i){
+ const vb=fit(412,892,140,180,400,800,0,215,412,500);
+ const a=i===0?routeLine(RC,vb.k,ALT[0],ALT[1])+routeLine(RA,vb.k):routeLine(RA,vb.k,ALT[0],ALT[1])+routeLine(RC,vb.k);
+ $('#m-dir').innerHTML=mapSvg('dir',vb,a+startDot(170,780,vb.k)+destPin(370,200,vb.k),{lv1:700,lv2:300,lh1:300,lh2:250});
+}
+
+/* ---------- router ---------- */
+function show(id){
+ $$('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
+ cur=id;
+ if(id==='search'){renderList();setTimeout(()=>$('#q').focus(),60);}
+ try{history.replaceState(null,'','#'+id)}catch(e){}
+}
+function go(id){if(id===cur)return;stack.push(id);show(id);}
+function back(){if(stack.length>1){stack.pop();show(stack[stack.length-1]);}}
+function closeAll(){$$('.ovl').forEach(o=>o.classList.remove('on'));}
+function homeReset(){stack=['home'];closeAll();show('home');}
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1900);}
+function setPlace(p){place=p;$$('.pname').forEach(e=>e.textContent=p.name);$$('.peta').forEach(e=>e.textContent=p.eta);$('#pcat').textContent=p.cat+' · '+p.addr+' · '+p.dist;$('#abt').textContent=p.name;}
+
+/* promo */
+const promo=$('#promo');
+function openPromo(){if(cur!=='home')homeReset();promo.classList.add('on');}
+$('#promoX').onclick=()=>promo.classList.remove('on');
+$('#promoLater').onclick=()=>promo.classList.remove('on');
+$('#promoGo').onclick=()=>{promo.classList.remove('on');$('#q').value='';go('search');};
+$('#chipTurn').onclick=()=>promo.classList.add('on');
+$('#promoBtn').onclick=openPromo;
+
+/* search */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function hl(name,q){if(!q)return esc(name);const i=name.toLowerCase().indexOf(q);if(i<0)return esc(name);return esc(name.slice(0,i))+'<span class="mark">'+esc(name.slice(i,i+q.length))+'</span>'+esc(name.slice(i+q.length));}
+function item(p,ic,q){return `<button class="li" data-p="${p.id}"><span class="lic">${icon(ic,22,'#444746')}</span><span class="lb"><span class="t1">${hl(p.name,q)}</span><span class="t2">${esc(p.addr)} · ${esc(p.dist)}</span><span class="t2"><span class="${p.st}">${p.st==='open'?'เปิดอยู่':'ปิดแล้ว'}</span> · ${esc(p.hr)}</span></span></button>`;}
+function renderList(){
+ const raw=$('#q').value,q=raw.trim().toLowerCase();
+ $('#short').style.display=q?'none':'';$('#sband').style.display=q?'none':'';
+ $('#qclri').innerHTML=icon(q?'close':'mic',24,'#1F1F1F');
+ let html;
+ if(!q){html='<div class="lhead"><span>ล่าสุด</span>'+icon('info',22,'#444746')+'</div>'+RECENT.map(id=>item(PL.find(x=>x.id===id),'hist','')).join('')+'<button class="link" data-toast="ประวัติทั้งหมดอยู่ในแท็บ คุณ">ดูประวัติเพิ่มเติม</button><div class="band"></div><div style="padding:16px 20px;color:#9AA0A6;font-size:16.5px">ลองพิมพ์ “เซ็นทรัล”, “ปั๊ม” หรือ “กาแฟ”</div>';}
+ else{const r=PL.filter(p=>(p.name+' '+p.kw+' '+p.cat).toLowerCase().includes(q));
+  html=r.length?r.map(p=>item(p,'pin',q)).join(''):`<div style="padding:40px 20px;text-align:center;color:#9AA0A6">ไม่พบ “${esc(raw)}”<br><span style="font-size:15.5px">ลองพิมพ์ “เซ็นทรัล ลาดพร้าว”</span></div>`;}
+ $('#qlist').innerHTML=html;
+ $$('#qlist [data-p]').forEach(b=>b.onclick=()=>{setPlace(PL.find(x=>x.id===b.dataset.p));go('place');});
+}
+$('#q').addEventListener('input',renderList);
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){const f=$('#qlist [data-p]');if(f)f.click();}});
+$('#qclr').onclick=()=>{if($('#q').value){$('#q').value='';renderList();$('#q').focus();}else toast('ค้นหาด้วยเสียงยังไม่เปิดในต้นแบบ');};
+$$('.chip[data-q]').forEach(c=>c.onclick=()=>{$('#q').value=c.dataset.q;go('search');});
+
+/* generic */
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-go],[data-back],[data-home],[data-toast],[data-close],[data-pick]');if(!t)return;
+ if(t.dataset.pick)setPlace(PL.find(x=>x.id===t.dataset.pick));
+ if(t.dataset.go)go(t.dataset.go);
+ if(t.hasAttribute('data-back'))back();
+ if(t.hasAttribute('data-home'))homeReset();
+ if(t.dataset.toast)toast(t.dataset.toast);
+ if(t.hasAttribute('data-close'))closeAll();
+});
+$$('.rcard').forEach(c=>c.onclick=()=>{$$('.rcard').forEach(x=>x.classList.toggle('on',x===c));routeHighlight(+c.dataset.route);});
+$$('#modes .mode').forEach(m=>m.onclick=()=>{if(m.dataset.mode!=='car')toast('ต้นแบบนี้นำทางด้วยรถยนต์');});
+
+/* options */
+function syncForm(){
+ $$('.sw').forEach(s=>s.setAttribute('aria-checked',S[s.dataset.k]?'true':'false'));
+ $$('#segd button').forEach(b=>b.classList.toggle('on',+b.dataset.v===S.d3d));
+ $$('#segv button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.voice));
+ $$('#segc button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.veh));
+ $('#vol').value=S.vol;$('#volv').textContent=S.vol+'%';$('#nick').value=S.nick;$('#segd').style.opacity=S.d3?1:.4;
+}
+$$('.sw').forEach(s=>s.onclick=()=>{S[s.dataset.k]=!S[s.dataset.k];syncForm();});
+$$('#segd button').forEach(b=>b.onclick=()=>{S.d3d=+b.dataset.v;syncForm();});
+$$('#segv button').forEach(b=>b.onclick=()=>{S.voice=b.dataset.v;syncForm();});
+$$('#segc button').forEach(b=>b.onclick=()=>{S.veh=b.dataset.v;syncForm();});
+$('#vol').oninput=e=>{S.vol=+e.target.value;$('#volv').textContent=S.vol+'%';};
+$('#nick').oninput=e=>{S.nick=e.target.value;};
+$('#osave').onclick=()=>{const nk=S.nick.trim();$('#arrnick').textContent=nk?' '+nk:'';toast('บันทึกการตั้งค่าแล้ว');back();};
+
+/* ================= LIVE 3D NAVIGATION ================= */
+const cv=$('#cv'),ctx=cv.getContext('2d');
+const DPR=Math.min(2,window.devicePixelRatio||1);cv.width=412*DPR;cv.height=892*DPR;
+const LW=3.2;
+const ROADS=[
+ {id:'A',ax:'z',c:0,a:-80,b:262,n:4,w:LW},
+ {id:'B',ax:'x',c:250,a:-30,b:470,n:4,w:LW},
+ {id:'C',ax:'z',c:430,a:236,b:600,n:4,w:LW},
+ {id:'D',ax:'x',c:382,a:424,b:700,n:2,w:3.5}];
+ROADS.forEach(r=>{r.hw=r.n*r.w/2;if(r.ax==='z'){r.x0=r.c-r.hw;r.x1=r.c+r.hw;r.z0=r.a;r.z1=r.b;}else{r.z0=r.c-r.hw;r.z1=r.c+r.hw;r.x0=r.a;r.x1=r.b;}});
+const R=Object.fromEntries(ROADS.map(r=>[r.id,r]));
+// free intervals along each road (excluding crossings)
+ROADS.forEach(r=>{const cuts=[];ROADS.forEach(o=>{if(o===r)return;if(r.ax==='z'&&o.x1>r.x0&&o.x0<r.x1)cuts.push([o.z0,o.z1]);if(r.ax==='x'&&o.z1>r.z0&&o.z0<r.z1)cuts.push([o.x0,o.x1]);});cuts.sort((a,b)=>a[0]-b[0]);let iv=[],p=r.a;cuts.forEach(c=>{if(c[0]>p)iv.push([p,c[0]]);p=Math.max(p,c[1]);});if(p<r.b)iv.push([p,r.b]);r.iv=iv;});
+const lat2w=(r,lat,t)=>r.ax==='z'?[r.c+lat,t]:[t,r.c-lat];  // lateral(+right) & axis pos -> world x,z
+const laneLat=(r,i)=>-r.hw+r.w*(i+.5);
+
+// path
+const PX=[],PZ=[];const add=(x,z)=>{PX.push(x);PZ.push(z);};
+const lineTo=(x1,z1)=>{const x0=PX[PX.length-1],z0=PZ[PZ.length-1];const n=Math.max(1,Math.ceil(Math.hypot(x1-x0,z1-z0)/.5));for(let i=1;i<=n;i++)add(x0+(x1-x0)*i/n,z0+(z1-z0)*i/n);};
+const arcTo=(cx,cz,r,a0,a1)=>{const n=Math.ceil(Math.abs(a1-a0)*r/.35);for(let i=1;i<=n;i++){const a=a0+(a1-a0)*i/n;add(cx+r*Math.cos(a),cz+r*Math.sin(a));}};
+const sm=t=>t*t*(3-2*t);
+const shiftZ=(z1,xTo)=>{const x0=PX[PX.length-1],z0=PZ[PZ.length-1];const n=Math.ceil((z1-z0)/.5);for(let i=1;i<=n;i++){const t=i/n;add(x0+(xTo-x0)*sm(t),z0+(z1-z0)*t);}};
+const shiftX=(x1,zTo)=>{const x0=PX[PX.length-1],z0=PZ[PZ.length-1];const n=Math.ceil((x1-x0)/.5);for(let i=1;i<=n;i++){const t=i/n;add(x0+(x1-x0)*t,z0+(zTo-z0)*sm(t));}};
+const MV=[];const mark=(o)=>{o.i=PX.length-1;MV.push(o);};
+add(4.8,-30);lineTo(4.8,236);
+mark({type:'r',road:'ถ.ลาดพร้าว',from:'A',lanes:['l','u','u','r'],rec:[3],edge:237});
+arcTo(14,236,9.2,Math.PI,Math.PI/2);
+lineTo(80,245.2);shiftX(115,248.4);lineTo(225,248.4);shiftX(300,254.8);lineTo(412,254.8);
+mark({type:'l',road:'ถ.วิภาวดีรังสิต',from:'B',lanes:['l','l','u','u'],rec:[0,1],edge:421});
+arcTo(412,268,13.2,-Math.PI/2,0);
+lineTo(425.2,290);shiftZ(330,434.8);lineTo(434.8,372);
+mark({type:'r',road:'ซ.วิภาวดี 18',from:'C',lanes:['l','u','u','r'],rec:[3],edge:377,lm:true});
+arcTo(443.05,372,8.25,Math.PI,Math.PI/2);
+lineTo(560,380.25);
+const NP=PX.length,SS=new Float32Array(NP),HD=new Float32Array(NP);
+for(let i=1;i<NP;i++)SS[i]=SS[i-1]+Math.hypot(PX[i]-PX[i-1],PZ[i]-PZ[i-1]);
+for(let i=0;i<NP;i++){const j=Math.min(NP-1,i+1),k=Math.max(0,i-1);HD[i]=Math.atan2(PX[j]-PX[k],PZ[j]-PZ[k]);}
+MV.forEach((m,k)=>{m.s0=SS[m.i];const nx=MV[k+1];});
+MV[0].len=Math.PI/2*9.2;MV[1].len=Math.PI/2*13.2;MV[2].len=Math.PI/2*8.25;
+const iOf=s=>{let lo=0,hi=NP-1;while(hi-lo>1){const m=(lo+hi)>>1;if(SS[m]<=s)lo=m;else hi=m;}return lo;};
+const at=s=>{s=Math.max(0,Math.min(SS[NP-1],s));const i=iOf(s),j=Math.min(NP-1,i+1),d=SS[j]-SS[i]||1,t=(s-SS[i])/d;let h0=HD[i],h1=HD[j];let dh=h1-h0;while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;return{x:PX[i]+(PX[j]-PX[i])*t,z:PZ[i]+(PZ[j]-PZ[i])*t,h:h0+dh*t};};
+const sOfZ=z=>{for(let i=0;i<NP;i++)if(PZ[i]>=z)return SS[i];return 0;};
+const SSTOP=sOfZ(232.5);
+const SEND=SS[NP-1]-30;
+
+// buildings
+let seedB=11;const rndB=()=>{seedB=(seedB*16807)%2147483647;return seedB/2147483647;};
+const BLD=[];
+function sideB(r,sign,skip){let t=r.a+5;while(t<r.b-10){const len=14+rndB()*16,dep=12+rndB()*10,h=8+rndB()*34,off=r.hw+5+rndB()*3;const t1=t+len;let bad=false;r.iv.forEach(()=>{});ROADS.forEach(o=>{if(o===r)return;if(r.ax==='z'&&o.x1>r.x0-40&&o.x0<r.x1+40&&t1>o.z0-14&&t<o.z1+14)bad=true;if(r.ax==='x'&&o.z1>r.z0-40&&o.z0<r.z1+40&&t1>o.x0-14&&t<o.x1+14)bad=true;});
+ if(skip&&skip(t,t1))bad=true;
+ if(!bad){let x0,x1,z0,z1;if(r.ax==='z'){z0=t;z1=t1;if(sign>0){x0=r.c+off;x1=x0+dep;}else{x1=r.c-off;x0=x1-dep;}}else{x0=t;x1=t1;if(sign>0){z1=r.c-off;z0=z1-dep;}else{z0=r.c+off;z1=z0+dep;}}BLD.push({x0,x1,z0,z1,h});}
+ t=t1+3+rndB()*6;}}
+ROADS.forEach(r=>{sideB(r,1,r.id==='C'?(a,b)=>b>352&&a<378:null);sideB(r,-1);});
+const STORE={x0:438,x1:452,z0:356,z1:376,h:6,store:true};BLD.push(STORE);
+
+// camera & sim state
+const C={x:0,z:0,H:16,phi:33*Math.PI/180,F:380,cx:206,cy:420,yaw:0};
+let sim={s:0,v:0,camYaw:0,t3d:0,light:{started:false,state:'red',t:9},done:false,doneT:0,running:false};
+function resetSim(){sim={s:0,v:0,camYaw:0,t3d:0,light:{started:false,state:'red',t:9},done:false,doneT:0,running:true};lastHud={};}
+function setCam(){
+ const p=at(sim.s),t=sim.t3d;
+ C.H=16+22*t;C.phi=(33+17*t)*Math.PI/180;C.F=380-40*t;C.cy=420+90*t;const back=9+3*t;
+ C.yaw=sim.camYaw;C.sn=Math.sin(C.yaw);C.cs=Math.cos(C.yaw);C.cp=Math.cos(C.phi);C.sp=Math.sin(C.phi);
+ C.x=p.x-C.sn*back;C.z=p.z-C.cs*back;C.car=p;
+}
+const proj=(x,y,z)=>{const dx=x-C.x,dz=z-C.z,f=dx*C.sn+dz*C.cs,r=dx*C.cs-dz*C.sn,u=y-C.H;return[r,u*C.cp+f*C.sp,f*C.cp-u*C.sp];};
+const scr=p=>[C.cx+C.F*p[0]/p[2],C.cy-C.F*p[1]/p[2]];
+function clip(ps){const N=.6,o=[];for(let i=0;i<ps.length;i++){const a=ps[i],b=ps[(i+1)%ps.length],ai=a[2]>=N,bi=b[2]>=N;if(ai)o.push(a);if(ai!==bi){const t=(N-a[2])/(b[2]-a[2]);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,N]);}}return o;}
+function poly(pts,fill,stroke,lw){let c=clip(pts.map(q=>proj(q[0],q[1],q[2])));if(c.length<3)return;ctx.beginPath();c.forEach((p,i)=>{const s=scr(p);i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]);});ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||.6;ctx.stroke();}}
+const gq=(x0,z0,x1,z1,f)=>poly([[x0,0,z0],[x1,0,z0],[x1,0,z1],[x0,0,z1]],f);
+function strip(pts,o1,o2,f){ // pts [[x,z,h]...]
+ if(pts.length<2)return;const L=[],Rr=[];pts.forEach(p=>{const nx=Math.cos(p[2]),nz=-Math.sin(p[2]);L.push([p[0]+nx*o1,0,p[1]+nz*o1]);Rr.push([p[0]+nx*o2,0,p[1]+nz*o2]);});poly(L.concat(Rr.reverse()),f);}
+const near=(r,dist)=>{const p=C.car;const dx=Math.max(r.x0-p.x,0,p.x-r.x1),dz=Math.max(r.z0-p.z,0,p.z-r.z1);return Math.hypot(dx,dz)<dist;};
+function axisPos(r){return r.ax==='z'?C.car.z:C.car.x;}
+function drawRoads(){
+ ROADS.forEach(r=>gq(r.x0-(r.ax==='z'?1.2:0),r.z0-(r.ax==='x'?1.2:0),r.x1+(r.ax==='z'?1.2:0),r.z1+(r.ax==='x'?1.2:0),'#C3C8D0'));
+ ROADS.forEach(r=>gq(r.x0,r.z0,r.x1,r.z1,'#FAFBFC'));
+ ROADS.forEach(r=>{if(!near(r,260))return;const ap=axisPos(r),lo=ap-90,hi=ap+240;
+  r.iv.forEach(([a,b])=>{const A=Math.max(a,lo),B=Math.min(b,hi);if(B<=A)return;
+   [[-r.hw+.25,'#E3A008'],[r.hw-.25,'#AEB5BF']].forEach(([lat,col])=>{const p0=lat2w(r,lat-.09,A),p1=lat2w(r,lat+.09,B);gq(Math.min(p0[0],p1[0]),Math.min(p0[1],p1[1]),Math.max(p0[0],p1[0]),Math.max(p0[1],p1[1]),col);});
+   for(let i=1;i<r.n;i++){const lat=-r.hw+i*r.w;let t=Math.ceil(A/7.5)*7.5;for(;t<B;t+=7.5){const e=Math.min(t+3,B);const p0=lat2w(r,lat-.08,t),p1=lat2w(r,lat+.08,e);gq(Math.min(p0[0],p1[0]),Math.min(p0[1],p1[1]),Math.max(p0[0],p1[0]),Math.max(p0[1],p1[1]),'#AEB5BF');}}
+  });});
+ // stop lines + crosswalks
+ if(C.car.z<300&&C.car.x<60){gq(-6.4,237,6.4,237.5,'#6B7280');for(let x=-6;x<6.5;x+=1.6)gq(x-.4,238.2,x+.4,242.6,'#AEB5BF');}
+ if(C.car.x>250&&C.car.x<440){gq(420.4,243.6,420.9,256.4,'#6B7280');for(let z=244.2;z<256.4;z+=1.6)gq(421.6,z-.4,423.2,z+.4,'#AEB5BF');}
+ if(C.car.z>300&&C.car.x>400){gq(423.6,376,436.4,376.5,'#6B7280');}
+}
+const ARW=[{r:'A',t:205,k:['l','u','u','r']},{r:'B',t:380,k:['l','l','u','u']},{r:'C',t:345,k:['l','u','u','r']}];
+const ASH={u:[[-.15,0],[.15,0],[.15,2.2],[.5,2.2],[0,3.2],[-.5,2.2],[-.15,2.2]],r:[[-.15,0],[.15,0],[.15,1.6],[.7,1.6],[.7,1.2],[1.4,1.95],[.7,2.7],[.7,2.3],[-.15,2.3]]};
+ASH.l=ASH.r.map(([x,z])=>[-x,z]);
+function drawArrows(){ARW.forEach(a=>{const r=R[a.r];if(!near(r,200))return;a.k.forEach((k,i)=>{const lat=laneLat(r,i);poly(ASH[k].map(([lx,lf])=>{const w=lat2w(r,lat+lx,a.t+lf*1.6);return[w[0],0,w[1]];}),'#9AA2AD');});});}
+function nextMv(){for(const m of MV){if(sim.s<m.s0+m.len)return m;}return null;}
+function drawGuide(){
+ const m=nextMv();
+ if(S.lane&&m&&m.s0-sim.s<170&&m.s0-sim.s>0){const r=R[m.from];m.rec.forEach(i=>{const lat=laneLat(r,i);const a=m.edge-110,b=m.edge;const p0=lat2w(r,lat-r.w/2,a),p1=lat2w(r,lat+r.w/2,b);gq(Math.min(p0[0],p1[0]),Math.min(p0[1],p1[1]),Math.max(p0[0],p1[0]),Math.max(p0[1],p1[1]),'rgba(0,200,83,.18)');});}
+ // neon path
+ const s0=Math.max(0,sim.s-3),s1=Math.min(SS[NP-1],sim.s+(S.lane?78:40));const pts=[];for(let s=s0;s<=s1;s+=1){const p=at(s);pts.push([p.x,p.z,p.h]);}
+ ctx.save();ctx.shadowColor='rgba(0,200,83,.75)';ctx.shadowBlur=16;strip(pts,-1.35,1.35,S.lane?'rgba(0,200,83,.9)':'rgba(26,115,232,.9)');ctx.restore();
+ strip(pts,-1.2,1.2,S.lane?'#00C853':'#1A73E8');
+ for(let s=sim.s+7;s<s1-3;s+=7.5){const p=at(s),q=at(s+1.1);const nx=Math.cos(p.h),nz=-Math.sin(p.h),tx=q.x-p.x,tz=q.z-p.z;poly([[p.x-nx*.9,0,p.z-nz*.9],[p.x+tx,0,p.z+tz],[p.x+nx*.9,0,p.z+nz*.9],[p.x+tx*.45,0,p.z+tz*.45]],'rgba(255,255,255,.85)');}
+}
+function drawConstruction(){if(C.car.x<-10||C.car.x>260||C.car.z>300)return;gq(120,243.6,200,246.8,'rgba(255,120,40,.35)');for(let x=120;x<200;x+=4)poly([[x,0,243.9],[x+.9,0,243.9],[x+3.3,0,246.5],[x+2.4,0,246.5]],'rgba(255,150,60,.75)');}
+function cone(x,z){const nx=C.cs,nz=-C.sn;poly([[x-nx*.35,0,z-nz*.35],[x+nx*.35,0,z+nz*.35],[x,.9,z]],'#FF8A1F','#fff',.8);}
+function bbPt(x,y,z){const p=proj(x,y,z);if(p[2]<1)return null;const s=scr(p);return{x:s[0],y:s[1],k:C.F/p[2]};}
+function rr(x,y,w,h,r,f,st,lw){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=f;ctx.fill();if(st){ctx.strokeStyle=st;ctx.lineWidth=lw||1.5;ctx.stroke();}}
+function pth(d,x,y,sc,f){ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);ctx.fillStyle=f;ctx.fill(new Path2D(d));ctx.restore();}
+const FONT=w=>`700 ${w}px 'Google Sans','Roboto','Noto Sans Thai',sans-serif`;
+function boxDraw(b){
+ const cam=[C.x,C.z];const F=[];const st=b.store;
+ const faces=[[[b.x0,b.z0],[b.x1,b.z0],[0,-1],'#E9ECF0'],[[b.x1,b.z1],[b.x0,b.z1],[0,1],'#E9ECF0'],[[b.x0,b.z1],[b.x0,b.z0],[-1,0],'#DADFE5'],[[b.x1,b.z0],[b.x1,b.z1],[1,0],'#DADFE5']];
+ faces.forEach(([p,q,n,col])=>{const mx=(p[0]+q[0])/2,mz=(p[1]+q[1])/2;if(n[0]*(cam[0]-mx)+n[1]*(cam[1]-mz)<=0)return;poly([[p[0],0,p[1]],[q[0],0,q[1]],[q[0],b.h,q[1]],[p[0],b.h,p[1]]],st?'#FFFFFF':col,st?'#C3CAD6':'#B9C0CA',.6);
+  if(st&&n[0]===-1){poly([[b.x0-.02,3.2,b.z1-1],[b.x0-.02,3.2,b.z0+1],[b.x0-.02,3.8,b.z0+1],[b.x0-.02,3.8,b.z1-1]],'#F28C28');poly([[b.x0-.02,3.8,b.z1-1],[b.x0-.02,3.8,b.z0+1],[b.x0-.02,5.2,b.z0+1],[b.x0-.02,5.2,b.z1-1]],'#1E8E3E');poly([[b.x0-.02,0,b.z1-2],[b.x0-.02,0,b.z0+2],[b.x0-.02,2.8,b.z0+2],[b.x0-.02,2.8,b.z1-2]],'#9CC3F0');}});
+ poly([[b.x0,b.h,b.z0],[b.x1,b.h,b.z0],[b.x1,b.h,b.z1],[b.x0,b.h,b.z1]],st?'#F2F4F7':'#F7F8FA',st?'#C3CAD6':'#B9C0CA',.6);
+}
+function drawObjects(){
+ const list=[];
+ BLD.forEach(b=>{const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,d=Math.hypot(cx-C.x,cz-C.z);if(d<300)list.push([d,()=>boxDraw(b)]);});
+ if(C.car.x<260&&C.car.z<300)for(let x=200;x>=120;x-=5){const d=Math.hypot(x-C.x,246.8-C.z);list.push([d,()=>cone(x,246.6)]);}
+ list.sort((a,b)=>b[0]-a[0]);list.forEach(o=>o[1]());
+}
+function drawBillboards(){
+ // J1 traffic light
+ if(C.car.z<250&&C.car.x<40){const g1=bbPt(7.8,0,236),g2=bbPt(7.8,6.6,236),g3=bbPt(-2,6.6,236);if(g1&&g2&&g3){ctx.strokeStyle='#8A94A6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(g1.x,g1.y);ctx.lineTo(g2.x,g2.y);ctx.lineTo(g3.x,g3.y);ctx.stroke();}
+  const L=bbPt(4.8,6.6,236);if(L){const k=Math.max(.45,Math.min(1.2,L.k/28));const red=sim.light.state!=='green';
+   ctx.save();ctx.translate(L.x,L.y);ctx.scale(k,k);rr(-46,-13,92,26,8,'#141A24','#4B5568',1.5);
+   ['#FF3B4A','#3A2A12','#123A22'].forEach((c,i)=>{ctx.beginPath();ctx.arc(-32+i*21,0,7,0,7);ctx.fillStyle=(i===0&&!red)?'#3A1416':c;ctx.fill();});
+   ctx.beginPath();ctx.arc(31,0,8,0,7);ctx.fillStyle=red?'#123A22':'#2BD96B';ctx.fill();pth(I.turnr,24.5,-6.5,.55,red?'#2E5A3F':'#fff');
+   if(S.light&&sim.light.started){const n=red?Math.ceil(sim.light.t):0;rr(-112,26,150,50,25,'#1A1F29',red?'#FF3B4A':'#2BD96B',2);ctx.beginPath();ctx.arc(-86,51,19,0,7);ctx.fillStyle=red?'#E5273A':'#1E9E55';ctx.fill();pth(I.turnr,-99,38,1.08,'#fff');ctx.font=FONT(34);ctx.fillStyle=red?'#FF4D5E':'#3DFF95';ctx.fillText(red?String(n):'GO',-60,63);}
+   ctx.restore();}}
+ // J2 camera
+ if(S.cam&&C.car.x>250&&C.car.x<421&&C.car.z<300){const p=bbPt(418,6,258.5),g=bbPt(418,0,258.5);if(p&&g){ctx.strokeStyle='#8A94A6';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(g.x,g.y);ctx.stroke();const k=Math.max(.5,Math.min(1.1,p.k/22));ctx.save();ctx.translate(p.x,p.y);ctx.scale(k,k);rr(-20,-20,166,40,20,'#fff');ctx.beginPath();ctx.arc(0,0,16,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#E5273A';ctx.stroke();pth(I.camera,-10,-10,.85,'#1F2733');ctx.font=FONT(16);ctx.fillStyle='#1F2733';ctx.fillText('กล้องจับฝ่าไฟแดง',22,5);ctx.restore();}}
+ // worker sign
+ if(S.cam&&C.car.x<118&&C.car.x>-10&&C.car.z>200){const p=bbPt(116,3.4,242.6),g=bbPt(116,0,242.6);if(p&&g){ctx.strokeStyle='#8A94A6';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(g.x,g.y);ctx.stroke();const k=Math.max(.5,Math.min(1.2,p.k/24));ctx.save();ctx.translate(p.x,p.y);ctx.scale(k,k);ctx.beginPath();ctx.arc(0,0,21,0,7);ctx.fillStyle='#fff';ctx.fill();pth(I.worker,-16,-17,1.35,'#FF8A1F');rr(-150,-15,124,30,15,'#FF8A1F');ctx.font=FONT(15);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText('ปิดเลนขวาสุด',-88,5);ctx.textAlign='left';ctx.restore();}}
+ // overhead sign gantry on B
+ if(S.sign&&C.car.x>150&&C.car.x<362&&C.car.z<300){poly([[362,5.4,243.4],[362,5.4,256.6],[362,8.6,256.6],[362,8.6,243.4]],'#1B4FA3','#fff',1.5);const a=bbPt(362,0,243),b=bbPt(362,8.6,243),c=bbPt(362,0,257),d=bbPt(362,8.6,257);ctx.strokeStyle='#8A94A6';ctx.lineWidth=2.5;[[a,b],[c,d]].forEach(([u,v])=>{if(u&&v){ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(v.x,v.y);ctx.stroke();}});const t=bbPt(362,7,250);if(t&&t.k>6){const k=Math.min(1.2,t.k/26);ctx.save();ctx.translate(t.x,t.y);ctx.scale(k,k);ctx.font=FONT(15);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText('← ถ.วิภาวดีรังสิต',0,5);ctx.textAlign='left';ctx.restore();}}
+ // store pin
+ if(S.lm&&C.car.x>380&&C.car.z>280&&C.car.z<381){const p=bbPt(445,9,366),g=bbPt(445,6,366);if(p&&g){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(g.x,g.y);ctx.stroke();const k=Math.max(.6,Math.min(1.15,p.k/22));ctx.save();ctx.translate(p.x,p.y);ctx.scale(k,k);rr(-62,-22,124,44,22,'#fff');ctx.beginPath();ctx.arc(-40,0,16,0,7);ctx.fillStyle='#F28C28';ctx.fill();pth(I.store,-51,-11,.92,'#fff');ctx.font=FONT(18);ctx.fillStyle='#1F2733';ctx.fillText('7-Eleven',-18,6);ctx.restore();}}
+ // destination flag
+ if(C.car.x>430&&C.car.z>370){const p=bbPt(532,7,386.5),g=bbPt(532,0,386.5);if(p&&g){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(g.x,g.y);ctx.stroke();const k=Math.max(.6,Math.min(1.1,p.k/22));ctx.save();ctx.translate(p.x,p.y);ctx.scale(k,k);ctx.beginPath();ctx.arc(0,-6,18,0,7);ctx.fillStyle='#EA4335';ctx.fill();pth(I.flag,-11,-18,.95,'#fff');ctx.restore();}}
+}
+function drawCar(){
+ const p=C.car;const b=bbPt(p.x,0,p.z);if(!b)return;const k=b.k*1.3*.95;const w=1.9*k,h=1.25*k;
+ // ring
+ const ring=[];for(let i=0;i<48;i++){const a=i/48*Math.PI*2;ring.push([p.x+3.4*Math.cos(a),0,p.z+3.4*Math.sin(a)]);}poly(ring,'rgba(26,115,232,.12)','rgba(26,115,232,.55)',1.6);
+ let rel=p.h-C.yaw;while(rel>Math.PI)rel-=2*Math.PI;while(rel<-Math.PI)rel+=2*Math.PI;
+ ctx.save();ctx.translate(b.x,b.y);ctx.beginPath();ctx.ellipse(0,.06*k,w*.62,h*.22,0,0,7);ctx.fillStyle='rgba(0,0,0,.22)';ctx.fill();
+ ctx.rotate(rel*.55);ctx.translate(-w/2,-h);
+ const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#4C8DF6');g.addColorStop(1,'#1A5FD0');
+ rr(0,0,w,h*.86,w*.18,g);rr(w*.16,-h*.32,w*.68,h*.5,w*.14,'#7FAEFA');rr(w*.22,-h*.22,w*.56,h*.3,w*.08,'#1C2430');
+ const brake=sim.v<3&&!sim.done;rr(w*.06,h*.2,w*.26,h*.1,2,brake?'#FF1E3A':'#FF3B4A');rr(w*.68,h*.2,w*.26,h*.1,2,brake?'#FF1E3A':'#FF3B4A');
+ if(brake){ctx.shadowColor='#FF1E3A';ctx.shadowBlur=14;rr(w*.06,h*.2,w*.26,h*.1,2,'#FF5A6E');rr(w*.68,h*.2,w*.26,h*.1,2,'#FF5A6E');ctx.shadowBlur=0;}
+ rr(w*.36,h*.48,w*.28,h*.12,2,'#C9CFD8');ctx.restore();
+}
+function render(){
+ ctx.setTransform(DPR,0,0,DPR,0,0);setCam();
+ const hy=C.cy-C.F*Math.tan(C.phi);const g=ctx.createLinearGradient(0,0,0,Math.max(10,hy));g.addColorStop(0,'#BFD9F5');g.addColorStop(.8,'#DCEAF8');g.addColorStop(1,'#EEF4FB');
+ ctx.fillStyle=g;ctx.fillRect(0,0,412,Math.max(0,hy)+2);ctx.fillStyle='#E6E8EB';ctx.fillRect(0,Math.max(0,hy),412,892);
+ drawRoads();drawArrows();drawConstruction();drawGuide();drawObjects();drawBillboards();drawCar();
+}
+/* sim step */
+function targetV(){
+ let vt=13.9;
+ MV.forEach(m=>{const d=m.s0-sim.s;if(d>-m.len-3){const tv=6.2;vt=Math.min(vt,d<=0?tv:Math.sqrt(tv*tv+2*2.2*d));}});
+ if(sim.light.state!=='green'){const d=SSTOP-sim.s;if(d>-.5)vt=Math.min(vt,Math.sqrt(Math.max(0,2*3.2*d)));}
+ vt=Math.min(vt,Math.sqrt(Math.max(0,2*2.4*(SEND-sim.s))));
+ return vt;
+}
+function step(dt){
+ if(sim.done){sim.doneT+=dt;return;}
+ if(!sim.light.started&&sim.s>SSTOP-75){sim.light.started=true;sim.light.t=9;}
+ if(sim.light.started&&sim.light.state==='red'){sim.light.t-=dt;if(sim.light.t<=0)sim.light.state='green';}
+ const vt=targetV();sim.v=vt>sim.v?Math.min(vt,sim.v+2.6*dt):Math.max(vt,sim.v-5*dt);
+ sim.s=Math.min(SS[NP-1],sim.s+sim.v*dt);
+ const p=at(sim.s);let dh=p.h-sim.camYaw;while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;sim.camYaw+=dh*Math.min(1,dt*2.6);
+ const m2=MV[1],d=m2.s0-sim.s;const tgt=(S.d3&&d<S.d3d&&d>-m2.len-6)?1:0;sim.t3d+=(tgt-sim.t3d)*Math.min(1,dt*1.6);
+ if(sim.s>=SEND-.4&&sim.v<.25){sim.done=true;}
+}
+/* HUD */
+let lastHud={};
+const setTxt=(id,t)=>{if(lastHud[id]!==t){lastHud[id]=t;document.getElementById(id).textContent=t;}};
+const setHTML=(id,t)=>{if(lastHud['h'+id]!==t){lastHud['h'+id]=t;document.getElementById(id).innerHTML=t;}};
+const vis=(id,on)=>{const k='v'+id;if(lastHud[k]!==on){lastHud[k]=on;document.getElementById(id).classList.toggle('hide',!on);}};
+const laneIc=(k,s,c)=>k==='l'?icon('turnr',s,c,true):icon(k==='u'?'up':'turnr',s,c);
+function curLane(r){const p=C.car;const lat=r.ax==='z'?p.x-r.c:r.c-p.z;return Math.max(0,Math.min(r.n-1,Math.floor((lat+r.hw)/r.w)));}
+function hud(){
+ const m=nextMv(),p=C.car;const sN=sim.s;
+ if(sim.done){setHTML('hic',icon('flag',52,'#fff'));setTxt('hdist','ถึงแล้ว');setTxt('hroad',place.name);setTxt('hsub','');vis('hl',false);}
+ else if(m){const d=m.s0-sN;setHTML('hic',m.type==='l'?icon('turnr',52,'#fff',true):icon('turnr',52,'#fff'));
+  setTxt('hdist',d>8?(Math.max(10,Math.round(d/10)*10)+' ม.'):'เลี้ยวตอนนี้');setTxt('hroad',(m.type==='l'?'เลี้ยวซ้าย ':'เลี้ยวขวา ')+m.road);
+  setHTML('hsub',(m.lm&&S.lm)?icon('store',18,'#FFB25C')+'ผ่าน 7-Eleven แล้วเลี้ยวขวา':'');
+  const showL=S.lane&&d<230&&d>-2;vis('hl',showL);
+  if(showL){const cl=curLane(R[m.from]);setHTML('hl',m.lanes.map((k,i)=>{const on=m.rec.includes(i);return `<div class="ln ${on?'on':''}">${laneIc(k,30,on?'#fff':'rgba(255,255,255,.35)')}${i===cl?'<i class=cur></i>':''}</div>`;}).join(''));}
+ } else {const d=SEND-sN;setHTML('hic',icon('up',52,'#fff'));setTxt('hdist',Math.max(0,Math.round(d/10)*10)+' ม.');setTxt('hroad','ปลายทางอยู่ทางขวา');setTxt('hsub','');vis('hl',false);}
+ setTxt('spdv',String(Math.round(sim.v*3.6)));
+ const prog=Math.min(1,sN/SEND);$('#pgi').style.height=((1-prog)*100)+'%';$('#pgs').style.top=((1-prog)*100)+'%';
+ const remKm=Math.max(0,(1-prog)*6.2);setTxt('beta',Math.max(1,Math.round((1-prog)*14))+' นาที');setTxt('bdist',remKm.toFixed(1)+' กม. · ถึง 19:56 น.');
+ // phases
+ const onA=p.z<236&&p.x<10, onB=p.z>240&&p.z<262&&p.x>8&&p.x<414, onC=p.x>420&&p.x<440&&p.z>262, onD=p.x>436&&p.z>378;
+ const lightPh=S.light&&sim.light.started&&sN<SSTOP+4;
+ const conPh=S.cam&&onB&&p.x<205;
+ const signPh=S.sign&&onB&&p.x>228&&p.x<350;
+ const d3Ph=sim.t3d>.5;
+ const camPh=S.cam&&onB&&p.x>=350;
+ const m3=MV[2];const redPh=S.red&&(onC||(sN>m3.s0-60&&sN<m3.s0+m3.len))&&m3.s0-sN<62&&sN<m3.s0+m3.len*.7;
+ const cPh=onC&&!redPh&&p.z<345;
+ vis('pA',onA&&!lightPh&&sN<SSTOP-80&&S.lane);vis('lgA',onA&&!lightPh&&sN<SSTOP-80&&S.lane);
+ if(onA&&S.lane){const cl=curLane(R.A);setTxt('pAt','คุณอยู่เลน '+(cl+1)+(cl===3?' · ถูกเลนแล้ว':' · ชิดขวาสุด'));}
+ vis('cL',lightPh);
+ if(lightPh){const red=sim.light.state!=='green';const n=Math.ceil(Math.max(0,sim.light.t));setHTML('cLi',icon('turnr',26,'#fff'));$('#cLi').style.background=red?'#E5273A':'#1E9E55';setTxt('cLt',red?'ไฟเลี้ยวขวาอีก '+n+' วินาที':'ไฟลูกศรเขียวแล้ว · เลี้ยวขวาได้เลย');setTxt('cLn',red?String(n):'GO');$('#cLn').style.color=red?'#FF4D5E':'#3DFF95';setTxt('cLtip',curLane(R.A)===3?'คุณอยู่เลนขวาสุดแล้ว ถูกต้อง · '+(red?'รอไฟลูกศรเขียว':'เลี้ยวตามเส้นสีเขียว'):'ชิดขวาสุดเพื่อเลี้ยว');}
+ vis('cC',conPh);if(conPh){setHTML('cCi',icon('worker',24,'#fff'));setTxt('cCs',p.z<247.5?'เปลี่ยนไปเลน 3 ตามเส้นสีเขียว ก่อนถึง '+Math.max(0,Math.round(120-p.x))+' ม.':'หลบเลนก่อสร้างแล้ว · ขับตามเส้นสีเขียวต่อ');}
+ vis('rsg',signPh);vis('spd',!signPh);if(signPh){setHTML('rsi',icon('up',30,'#fff')+icon('turnr',30,'#fff',true));setTxt('rsd',Math.max(10,Math.round((MV[1].s0-sN)/10)*10)+' ม.');}
+ vis('p3',d3Ph&&!signPh);
+ vis('cK',camPh&&!conPh);if(camPh)setHTML('cKi',icon('camera',22,'#fff'));
+ vis('pC',cPh&&S.lane);
+ vis('tb',redPh);if(redPh){setHTML('tbi',icon('turnr',54,'#fff'));const d=Math.max(0,Math.round((m3.s0-sN)/5)*5);setTxt('tbd',d>0?'อีก '+d+' ม.':'เลี้ยวขวาตอนนี้');setHTML('tbt',S.lm?'เจอ 7-Eleven<br>แล้วเลี้ยวขวา':'เลี้ยวขวา<br>ซ.วิภาวดี 18');}
+ const rf=$('#rf');const rOn=redPh;if(lastHud.rf!==rOn){lastHud.rf=rOn;rf.style.display=rOn?'':'none';rf.classList.toggle('blink',rOn);}
+ vis('ab',onD&&sN>m3.s0+m3.len);if(onD)setHTML('abi',icon('flag',40,'#fff'));
+}
+/* loop */
+let last=performance.now(),paused=false;
+function loop(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ const active=cur==='nav'&&!$$('.ovl').some(o=>o.classList.contains('on'));
+ if(active&&sim.running){step(dt*simMul);render();hud();
+  if(sim.done&&sim.doneT>2.2){sim.running=false;stack=['home','arrive'];show('arrive');}}
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+function startNav(){resetSim();setCam();go('nav');render();hud();toast('เริ่มนำทางไป '+place.name);}
+$('#dstart').onclick=startNav;$('#pstart').onclick=startNav;
+$('#bx').innerHTML=icon('close',24,'#444746');$('#balt').innerHTML=icon('alt',24,'#444746');
+$('#nbot').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left+r.width*.25)openEnd();else openMenu();});
+function openOv(id){closeAll();$(id).classList.add('on');}
+function openMenu(){$('#mnext').textContent='เหลือ '+$('#bdist').textContent.split(' ·')[0]+' · ปลายทาง '+place.name;$('#mmic').innerHTML=icon(muted?'voloff':'vol',24,'#444746');openOv('#o-menu');}
+function openEnd(){$('#eleft').textContent=$('#bdist').textContent.split(' ·')[0];openOv('#o-end');}
+$('#mskip').onclick=()=>{closeAll();const m=nextMv();if(!m){toast('ไม่มีจุดเลี้ยวเหลือแล้ว');return;}const k=MV.indexOf(m);const tgt=MV[k+1]?MV[k+1].s0-110:SEND-60;sim.s=Math.max(sim.s,tgt);sim.v=10;if(sim.s>SSTOP){sim.light.started=true;sim.light.state='green';}sim.camYaw=at(sim.s).h;sim.t3d=0;toast('ข้ามไปจุดเลี้ยวถัดไป');};
+$('#mmute').onclick=()=>{muted=!muted;$('#mmt').textContent=muted?'เปิดเสียงนำทาง':'ปิดเสียงนำทาง';closeAll();toast(muted?'ปิดเสียงนำทางแล้ว':'เปิดเสียงนำทางแล้ว');};
+$('#mrep').onclick=()=>openOv('#o-rep');
+$('#mopt').onclick=()=>{closeAll();go('opts');};
+$('#mback').onclick=()=>{closeAll();sim.running=false;while(stack.length&&stack[stack.length-1]==='nav')stack.pop();if(!stack.length)stack=['home'];show(stack[stack.length-1]);};
+$('#mend').onclick=openEnd;
+$('#eend').onclick=()=>{closeAll();sim.running=false;while(stack.length&&stack[stack.length-1]==='nav')stack.pop();if(!stack.length)stack=['home'];show(stack[stack.length-1]);toast('สิ้นสุดการนำทางแล้ว');};
+/* report */
+const RT=[['cone','ก่อสร้าง','#E8710A'],['block','ถนนปิด','#D93025'],['camera','กล้อง','#5F6368'],['crash','อุบัติเหตุ','#C5221F'],['lane','ข้อมูลเลนผิด','#6C4BD8'],['turnr','ห้ามเลี้ยว','#1A73E8']];
+let rsel=-1;
+$('#rg').innerHTML=RT.map((r,i)=>`<button class="rt" data-r="${i}"><i style="background:${r[2]}">${icon(r[0],24,'#fff')}</i>${r[1]}</button>`).join('');
+$$('#rg .rt').forEach(b=>b.onclick=()=>{rsel=+b.dataset.r;$$('#rg .rt').forEach(x=>x.classList.toggle('on',x===b));});
+$('#rsend').onclick=()=>{if(rsel<0){toast('เลือกประเภทเหตุการณ์ก่อน');return;}closeAll();toast('ส่งรายงาน “'+RT[rsel][1]+'” แล้ว ขอบคุณ');rsel=-1;$('#rnote').value='';$$('#rg .rt').forEach(x=>x.classList.remove('on'));};
+/* feedback */
+const drawStars=()=>{$('#stars').innerHTML=[1,2,3,4,5].map(i=>`<button data-s="${i}" aria-label="${i} ดาว">${icon('star',40,i<=stars?'#F9AB00':'#C4C7C5')}</button>`).join('');$$('#stars button').forEach(b=>b.onclick=()=>{stars=+b.dataset.s;drawStars();});};
+drawStars();
+$$('#ftags .ftag').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
+$('#fbsend').onclick=()=>{if(!stars){toast('ให้คะแนนก่อนส่ง');return;}const tags=$$('#ftags .ftag.on').map(b=>b.textContent);$('#fbsum').textContent='คุณให้ '+stars+' ดาว'+(tags.length?' · '+tags.join(', '):'');$('#arrA').style.display='none';$('#arrB').style.display='block';};
+/* layout & controls */
+function fitFrame(){const s=Math.min(1,(window.innerHeight-140)/892,(window.innerWidth-28)/412);const k=Math.max(.42,s);frame.style.transform='scale('+k+')';fbox.style.width=(412*k)+'px';fbox.style.height=(892*k)+'px';}
+window.addEventListener('resize',fitFrame);
+$('#spdBtn').onclick=()=>{simMul=simMul===1?2:simMul===2?3:1;$('#spdBtn').textContent='ความเร็วจำลอง '+simMul+'x';};
+$('#restart').onclick=()=>{$('#arrA').style.display='';$('#arrB').style.display='none';stars=0;drawStars();$$('#ftags .ftag').forEach(b=>b.classList.remove('on'));$('#fb').value='';$('#q').value='';sim.running=false;homeReset();promo.classList.add('on');};
+setPlace(PL[0]);drawMaps();syncForm();fitFrame();resetSim();sim.running=false;
+show('home');promo.classList.add('on');
+}
+</script></body></html>
